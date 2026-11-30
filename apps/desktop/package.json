@@ -22,6 +22,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "shieldHeartbeat.js",
+      ".ac-config.json",
       "package.json",
       "build/icon.png",
       {

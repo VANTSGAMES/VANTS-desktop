@@ -1,9 +1,9 @@
 # Instalador oficial de Banter Desktop para Windows (1 línea en PowerShell):
-#   irm https://raw.githubusercontent.com/VANTSGAMES/banter/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/VANTSGAMES/Vants-Releases/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 
 Write-Host "=== Instalando Banter Desktop (VANTS GAMES) ===" -ForegroundColor Cyan
-$release = Invoke-RestMethod -Uri "https://api.github.com/repos/VANTSGAMES/banter/releases/latest" -Headers @{ "User-Agent" = "Banter-Installer" }
+$release = Invoke-RestMethod -Uri "https://api.github.com/repos/VANTSGAMES/Vants-Releases/releases/latest" -Headers @{ "User-Agent" = "Banter-Installer" }
 $asset = $release.assets | Where-Object { $_.name -like "Banter-Setup-*.exe" } | Select-Object -First 1
 
 if (-not $asset) {

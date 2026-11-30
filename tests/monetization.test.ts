@@ -10,7 +10,7 @@ import {
 } from "../packages/core/src/index.ts";
 import { buildNitroAdsTxtRedirect, handleEdgeRequest } from "../apps/edge/src/index.js";
 
-test("Hybrid monetization matrix complies with NitroPay (Web/Electron) and Google Play (Android)", () => {
+test("Monetization matrix complies with NitroPay (Web/Electron)", () => {
   // 1) Free en Web -> NitroPay Web
   const webFree = resolveMonetization("web", "free");
   assert.equal(webFree.adFree, false);
@@ -25,14 +25,8 @@ test("Hybrid monetization matrix complies with NitroPay (Web/Electron) and Googl
   assert.deepEqual(desktopFree.nitroSkipBidders, ["google"]);
   assert.equal(desktopFree.requiresCmpResurfaceButton, true);
 
-  // 3) Free en Android -> Google AdMob + Google Play Billing (sin tags web NitroPay)
-  const androidFree = resolveMonetization("android-capacitor", "free");
-  assert.equal(androidFree.adFree, false);
-  assert.equal(androidFree.adProvider, "admob-android");
-  assert.equal(androidFree.billingChannel, "google-play-billing");
-
-  // 4) Banter Nitro y Nitro+ apagan anuncios en TODAS las plataformas
-  for (const platform of ["web", "desktop-electron", "android-capacitor"] as const) {
+  // 3) Banter Nitro y Nitro+ apagan anuncios en Web y Escritorio
+  for (const platform of ["web", "desktop-electron"] as const) {
     for (const plan of ["nitro", "nitro_plus"] as const) {
       const d = resolveMonetization(platform, plan);
       assert.equal(d.adFree, true);
@@ -125,7 +119,7 @@ test("Google Sheets bridge validates registration and request payloads", () => {
       requester: "A",
       email: "bad",
       requestType: "Acceso Beta",
-      platform: "android-capacitor",
+      platform: "web",
       priority: "Alta",
       summary: "corto",
     }),

@@ -6,7 +6,6 @@ import {
   type BanterPlatform,
 } from "@banter/core";
 import { mountNitroPayPlacement, NITROPAY_IS_LIVE, NITROPAY_SITE_ID } from "../lib/nitropay";
-import { syncAndroidAdMobBanner } from "../lib/admob";
 
 interface AdSlotProps {
   id: string;
@@ -20,12 +19,9 @@ export function AdSlot({ id, platform, planId, format = "display", onUpgradeClic
   const decision = resolveMonetization(platform, planId);
 
   useEffect(() => {
-    // Sincroniza shell nativo de Escritorio (Electron BrowserView) y Android (AdMob)
+    // Sincroniza shell nativo de Escritorio (Electron BrowserView)
     if (window.banterDesktop?.setAdFree) {
       window.banterDesktop.setAdFree(decision.adFree).catch(() => {});
-    }
-    if (platform === "android-capacitor") {
-      syncAndroidAdMobBanner(decision.adFree).catch(() => {});
     }
     if (!decision.adFree && decision.adProvider === "nitropay-web") {
       const cfg = buildNitroPlacementConfig({
@@ -55,13 +51,11 @@ export function AdSlot({ id, platform, planId, format = "display", onUpgradeClic
     <div className="ad-banner" data-ad-provider={decision.adProvider}>
       <div className="ad-banner__head">
         <span className="pill">
-          {decision.adProvider === "admob-android"
-            ? "GOOGLE ADMOB · ANDROID"
-            : decision.adProvider === "nitropay-electron"
-              ? "NITROPAY ELECTRON · CMP MODE 5"
-              : NITROPAY_IS_LIVE
-                ? `NITROPAY LIVE · SITE #${NITROPAY_SITE_ID}`
-                : "NITROPAY DEMO · LISTO PARA SITE ID"}
+          {decision.adProvider === "nitropay-electron"
+            ? "NITROPAY ELECTRON · CMP MODE 5"
+            : NITROPAY_IS_LIVE
+              ? `NITROPAY LIVE · SITE #${NITROPAY_SITE_ID}`
+              : "NITROPAY DEMO · LISTO PARA SITE ID"}
         </span>
         {onUpgradeClick && (
           <button type="button" className="btn-link" onClick={onUpgradeClick}>
@@ -88,15 +82,6 @@ export function AdSlot({ id, platform, planId, format = "display", onUpgradeClic
           <strong>Carril lateral NitroPay Electron (2× 300×250 · skipBidders: [&apos;google&apos;])</strong>
           <span className="muted small">
             En la app Electron real, los anuncios se cargan en <code>BrowserView</code> remoto desde <code>/app/nitro-ads.html</code> tras aceptar el modal CMP.
-          </span>
-        </div>
-      )}
-
-      {decision.adProvider === "admob-android" && (
-        <div className="ad-demo-placeholder">
-          <strong>Google AdMob Adaptive Banner (Android · app-ads.txt)</strong>
-          <span className="muted small">
-            Anuncio nativo en Android vía <code>@capacitor-community/admob</code>; se destruye al instante con Banter Nitro en Google Play Billing.
           </span>
         </div>
       )}

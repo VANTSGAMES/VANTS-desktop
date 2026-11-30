@@ -1,14 +1,14 @@
 import type { BanterPlatform } from "./platform.ts";
 import { BANTER_PLANS, type BanterPlanId } from "./subscriptions.ts";
 
-export type AdNetworkProvider = "none" | "nitropay-web" | "nitropay-electron" | "admob-android";
+export type AdNetworkProvider = "none" | "nitropay-web" | "nitropay-electron";
 
 export interface MonetizationDecision {
   platform: BanterPlatform;
   planId: BanterPlanId;
   adFree: boolean;
   adProvider: AdNetworkProvider;
-  billingChannel: "stripe" | "google-play-billing";
+  billingChannel: "stripe";
   requiresCmpResurfaceButton: boolean;
   /** En Electron, NitroPay exige excluir el bidder 'google' en createAd(). */
   nitroSkipBidders: string[];
@@ -30,17 +30,16 @@ export interface NitroPayPlacementConfig {
 }
 
 /**
- * Motor híbrido de monetización Banter:
- * - Si el usuario tiene Banter Nitro o Nitro+, se apagan TODOS los anuncios en todas las plataformas.
+ * Motor de monetización VANTS Desktop:
+ * - Si el usuario tiene Nitro o Nitro+, se apagan TODOS los anuncios.
  * - En Web y Escritorio (Electron): exclusividad programática con NitroPay (Overwolf), sin redes competidoras.
- * - En Android (Capacitor): Google AdMob + app-ads.txt + Google Play Billing (cumple Google Play y NitroPay).
  */
 export function resolveMonetization(
   platform: BanterPlatform,
   planId: BanterPlanId,
 ): MonetizationDecision {
   const plan = BANTER_PLANS[planId];
-  const billingChannel = platform === "android-capacitor" ? "google-play-billing" : "stripe";
+  const billingChannel = "stripe" as const;
 
   if (plan.adFree) {
     return {
@@ -49,22 +48,9 @@ export function resolveMonetization(
       adFree: true,
       adProvider: "none",
       billingChannel,
-      requiresCmpResurfaceButton: platform !== "android-capacitor",
+      requiresCmpResurfaceButton: true,
       nitroSkipBidders: [],
       reason: `Suscripción ${plan.name} activa: anuncios desactivados en ${platform}.`,
-    };
-  }
-
-  if (platform === "android-capacitor") {
-    return {
-      platform,
-      planId,
-      adFree: false,
-      adProvider: "admob-android",
-      billingChannel,
-      requiresCmpResurfaceButton: false,
-      nitroSkipBidders: [],
-      reason: "Android nativo: Google AdMob + Google Play Billing.",
     };
   }
 

@@ -42,7 +42,6 @@ export async function scanDesktopCortexClips(): Promise<{ folders: string[]; cli
 /**
  * Comprueba actualizaciones según plataforma:
  * - Desktop Electron: electron-updater (GitHub Releases latest.yml, descarga automática en segundo plano).
- * - Android Capacitor: Google Play In-App Updates (@capawesome/capacitor-app-update) en modo FLEXIBLE.
  * - Web: consulta la última Release de GitHub para ofrecer el instalador actualizado.
  */
 export async function checkPlatformUpdate(platform: BanterPlatform): Promise<UpdateStatusPayload> {
@@ -53,38 +52,6 @@ export async function checkPlatformUpdate(platform: BanterPlatform): Promise<Upd
       return { state: "available", currentVersion: res.currentVersion, version: res.latestVersion };
     }
     return { state: "up-to-date", currentVersion: res.currentVersion };
-  }
-
-  if (platform === "android-capacitor") {
-    try {
-      const cap = (globalThis as any).Capacitor;
-      const appUpdate = cap?.Plugins?.AppUpdate;
-      if (appUpdate?.getAppUpdateInfo) {
-        const info = await appUpdate.getAppUpdateInfo();
-        // updateAvailability === 2 (UPDATE_AVAILABLE en Google Play Core)
-        if (info?.updateAvailability === 2) {
-          if (info.flexibleUpdateAllowed && appUpdate.startFlexibleUpdate) {
-            await appUpdate.startFlexibleUpdate();
-            return {
-              state: "downloading",
-              currentVersion: String(info.currentVersionName || ""),
-              version: String(info.availableVersionName || "nueva"),
-            };
-          }
-          if (info.immediateUpdateAllowed && appUpdate.performImmediateUpdate) {
-            await appUpdate.performImmediateUpdate();
-          }
-          return {
-            state: "available",
-            currentVersion: String(info.currentVersionName || ""),
-            version: String(info.availableVersionName || "nueva"),
-          };
-        }
-        return { state: "up-to-date", currentVersion: String(info?.currentVersionName || "1.0.0") };
-      }
-    } catch {
-      // Fallback limpio fuera del runtime nativo Android
-    }
   }
 
   try {

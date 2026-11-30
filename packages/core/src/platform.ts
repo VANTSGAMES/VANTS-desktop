@@ -1,4 +1,4 @@
-export type BanterPlatform = "web" | "desktop-electron" | "android-capacitor";
+export type BanterPlatform = "web" | "desktop-electron";
 
 declare global {
   interface Window {
@@ -15,10 +15,6 @@ declare global {
         clips: Array<{ name: string; game: string; path: string; sizeMb: number; mtimeMs: number }>;
       }>;
     };
-    Capacitor?: {
-      isNativePlatform?: () => boolean;
-      getPlatform?: () => string;
-    };
   }
 }
 
@@ -27,10 +23,6 @@ export function detectPlatform(): BanterPlatform {
   if (window.banterDesktop?.platform === "desktop-electron") {
     return "desktop-electron";
   }
-  const capPlatform = window.Capacitor?.getPlatform?.();
-  if (window.Capacitor?.isNativePlatform?.() && capPlatform === "android") {
-    return "android-capacitor";
-  }
   return "web";
 }
 
@@ -38,8 +30,6 @@ export function platformLabel(platform: BanterPlatform): string {
   switch (platform) {
     case "desktop-electron":
       return "Escritorio (Electron)";
-    case "android-capacitor":
-      return "Android (Capacitor)";
     default:
       return "Web";
   }

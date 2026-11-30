@@ -59,6 +59,60 @@ jobs:
             if (Test-Path "apps/desktop/.ac-config.json") { Remove-Item "apps/desktop/.ac-config.json" -Force }
           }
 
+      - name: Verificar integridad de app.asar antes de publicar
+        shell: pwsh
+        env:
+          HAS_AC_SECRET: ${{ secrets.VANTS_PC_AC_SECRET != '' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const asarPath = path.resolve("apps/desktop/release/win-unpacked/resources/app.asar");
+            if (!fs.existsSync(asarPath)) {
+              console.error("ERROR: No existe app.asar en", asarPath);
+              process.exit(1);
+            }
+            const fd = fs.openSync(asarPath, "r");
+            const sizeBuf = Buffer.alloc(16);
+            fs.readSync(fd, sizeBuf, 0, 16, 0);
+            const jsonLen = sizeBuf.readUInt32LE(12);
+            const headerBuf = Buffer.alloc(jsonLen);
+            fs.readSync(fd, headerBuf, 0, jsonLen, 16);
+            fs.closeSync(fd);
+            const header = JSON.parse(headerBuf.toString("utf8"));
+            const entries = new Set();
+            (function walk(node, prefix) {
+              for (const [name, child] of Object.entries(node.files || {})) {
+                const rel = prefix ? `${prefix}/${name}` : name;
+                entries.add(rel);
+                if (child.files) walk(child, rel);
+              }
+            })(header, "");
+
+            const required = ["main.js", "preload.js", "package.json", "build/icon.png", "web-dist/index.html"];
+            if (process.env.HAS_AC_SECRET === "true") required.push(".ac-config.json");
+
+            const desktopDir = path.resolve("apps/desktop");
+            for (const file of fs.readdirSync(desktopDir).filter((f) => f.endsWith(".js"))) {
+              const src = fs.readFileSync(path.join(desktopDir, file), "utf8");
+              for (const m of src.matchAll(/require\(\s*["\x27](\.[^"\x27]+)["\x27]\s*\)/g)) {
+                const target = m[1].replace(/^\.\//, "");
+                const candidates = [target, `${target}.js`, `${target}.json`, `${target}/index.js`];
+                if (!candidates.some((c) => entries.has(c))) {
+                  console.error(`ERROR: ${file} requiere "${m[1]}" pero no esta dentro de app.asar`);
+                  process.exit(1);
+                }
+              }
+            }
+            for (const req of required) {
+              if (!entries.has(req)) {
+                console.error(`ERROR: Falta archivo obligatorio en app.asar: ${req}`);
+                process.exit(1);
+              }
+            }
+            console.log(`OK: app.asar verificado (${entries.size} entradas, todos los require locales presentes).`);
+          '
+
       - name: Calcular SHA-256 y generar manifiestos oficiales WinGet (VANTSGAMES.Banter)
         shell: pwsh
         run: |

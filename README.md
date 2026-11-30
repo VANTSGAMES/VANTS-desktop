@@ -25,10 +25,10 @@ Aplicación nativa multiplataforma 100 % independiente de **VANTS GAMES** para *
 ## Estructura del repositorio
 
 ```text
-banter/
-├── apps/web/               # Interfaz nativa React + Vite (PC rail lateral + Móvil barra inferior)
+Vants-desktop/
+├── apps/web/               # Interfaz nativa React + Vite (PC rail lateral)
 ├── apps/desktop/           # Cliente Electron Windows (VANTS.exe / VANTS-Setup-<ver>.exe + icon.ico)
-├── apps/android/           # App Android Capacitor (cc.vants.movil · VANTS Movil)
+├── apps/android/           # Legacy Capacitor (la app Android nativa vive en feispla/App-Android)
 ├── apps/edge/              # Worker edge auxiliar
 ├── packages/core/          # Lógica compartida y puente con bot.vants.cc
 ├── google-workspace/       # Integración opcional Google Forms / Sheets
@@ -39,9 +39,11 @@ banter/
 
 ## Instalación y distribución
 
-- **Microsoft Store:** disponible como app Win32 (`VANTS`), descargada sin redirecciones desde `https://int.vants.cc/descargas/vants-pc/<ver>/VANTS-Setup-<ver>.exe` con instalación silenciosa `/S`.
-- **WinGet:** `winget install VANTSGAMES.Banter`
-- **GitHub Releases:** instalador NSIS firmado `VANTS-Setup-<version>.exe` generado automáticamente por [`.github/workflows/release-desktop.yml`](./.github/workflows/release-desktop.yml).
+- **Repositorio fuente (privado):** `https://github.com/VANTSGAMES/Vants-desktop`
+- **Releases públicos e instalador 1-clic:** [`https://github.com/feispla/Vants-Releases`](https://github.com/feispla/Vants-Releases) (instalador NSIS `oneClick` `VANTS-Setup-<version>.exe` + `latest.yml` + `SHA256SUMS.txt` generados por [`.github/workflows/release-desktop.yml`](./.github/workflows/release-desktop.yml))
+- **PowerShell (1 línea):** `irm https://raw.githubusercontent.com/feispla/Vants-Releases/main/install.ps1 | iex`
+- **WinGet:** `winget install VANTSGAMES.Banter` (manifiestos enviados a `microsoft/winget-pkgs` vía `VANTSGAMES/winget-pkgs`)
+- **Microsoft Store:** app Win32 (`VANTS`), instalación silenciosa `/S`.
 
 ---
 

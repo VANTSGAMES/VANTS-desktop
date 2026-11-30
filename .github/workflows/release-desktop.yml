@@ -38,10 +38,14 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path package-lock.json) { Remove-Item package-lock.json -Force }
-          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --legacy-peer-deps
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build:web
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Generar instalador Windows NSIS (VANTS-Setup.exe)
         shell: pwsh

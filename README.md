@@ -1,4 +1,4 @@
-# VANTS PC (`VANTS.exe`) & VANTS Movil — App Nativa Oficial
+# VANTS PC (`VANTS.exe`) 
 
 Aplicación nativa multiplataforma 100 % independiente de **VANTS GAMES** para **Windows (PC)** y **Android (Móvil)**, construida sobre una sola base React + TypeScript + Electron + Capacitor conectada a la infraestructura oficial en **`https://int.vants.cc`** y **`https://bot.vants.cc`**.
 

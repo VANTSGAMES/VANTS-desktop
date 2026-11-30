@@ -1,8 +1,8 @@
 # Instalador oficial público de VANTS PC para Windows (1 línea en PowerShell):
-#   irm https://raw.githubusercontent.com/VANTSGAMES/Vants-Releases/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/feispla/Vants-Releases/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 
-$repo = "VANTSGAMES/Vants-Releases"
+$repo = "feispla/Vants-Releases"
 Write-Host "=== Instalando VANTS PC (VANTS GAMES) ===" -ForegroundColor Cyan
 
 $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "VANTS-PC-Installer" }

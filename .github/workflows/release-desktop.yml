@@ -135,7 +135,7 @@ jobs:
 
           $outDir = "apps/desktop/release/winget"
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-          $publicRepo = "VANTSGAMES/Vants-Releases"
+          $publicRepo = "feispla/Vants-Releases"
           $url = "https://github.com/$publicRepo/releases/download/$tag/VANTS-Setup-$v.exe"
 
           @"
@@ -220,11 +220,11 @@ jobs:
             "enabled=true" >> $env:GITHUB_OUTPUT
           }
 
-      - name: Publicar instalador en repo público VANTSGAMES/Vants-Releases
+      - name: Publicar instalador en repo público feispla/Vants-Releases
         if: steps.winget_check.outputs.public_enabled == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          repository: VANTSGAMES/Vants-Releases
+          repository: feispla/Vants-Releases
           token: ${{ secrets.RELEASES_GITHUB_TOKEN || secrets.WINGET_GITHUB_TOKEN }}
           tag_name: ${{ steps.ver.outputs.tag }}
           name: VANTS PC ${{ steps.ver.outputs.tag }}
@@ -243,7 +243,7 @@ jobs:
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: VANTSGAMES.Banter
-          release-repository: VANTSGAMES/Vants-Releases
+          release-repository: feispla/Vants-Releases
           release-tag: ${{ steps.ver.outputs.tag }}
           token: ${{ secrets.WINGET_GITHUB_TOKEN }}
           installers-regex: 'VANTS-Setup-.*\.exe$'

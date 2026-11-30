@@ -55,7 +55,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "VANTSGAMES",
+        "owner": "feispla",
         "repo": "Vants-Releases"
       }
     ]

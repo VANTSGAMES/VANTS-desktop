@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import {
   BadgeEmblem,
   IconBolt,
@@ -1714,6 +1715,8 @@ export function App() {
                     </button>
                   </div>
                 </section>
+
+                <VantsClipperPanel onToast={showToast} />
 
                 <div className="clips-tabs-row">
                   <div className="clips-tabs" role="tablist">

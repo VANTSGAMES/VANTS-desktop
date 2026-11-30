@@ -14,6 +14,10 @@ declare global {
         folders: string[];
         clips: Array<{ name: string; game: string; path: string; sizeMb: number; mtimeMs: number }>;
       }>;
+      clipperStatus?: () => Promise<{ installed: boolean; exePath: string | null; running: boolean; medalLocalActive: boolean }>;
+      clipperLaunch?: (mode?: 'instant-replay' | 'valorant' | 'chequeo' | 'open') => Promise<{ ok: boolean; mode?: string; pid?: number | null; error?: string }>;
+      clipperStop?: () => Promise<{ ok: boolean }>;
+      clipperInstall?: () => Promise<{ ok: boolean; exePath?: string | null; version?: string; error?: string }>;
     };
   }
 }

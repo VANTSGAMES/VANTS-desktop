@@ -33,6 +33,12 @@ const desktopApi = {
     return () => ipcRenderer.removeListener('vants:shield-heartbeat', handler);
   },
 
+  // VANTS Clipper integrado (Instant Replay F8 · Medal · SoundCloud)
+  clipperStatus: () => ipcRenderer.invoke('vants:clipper-status'),
+  clipperLaunch: (mode) => ipcRenderer.invoke('vants:clipper-launch', String(mode || 'instant-replay')),
+  clipperStop: () => ipcRenderer.invoke('vants:clipper-stop'),
+  clipperInstall: () => ipcRenderer.invoke('vants:clipper-install'),
+
   // Versión y auto-actualización vía GitHub Releases (electron-updater)
   getAppVersion: () => ipcRenderer.invoke('banter:app-version'),
   checkForUpdates: () => ipcRenderer.invoke('banter:check-updates'),

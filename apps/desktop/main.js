@@ -457,6 +457,116 @@ ipcMain.handle('vants:shield-stop-heartbeat', () => {
   return { ok: true };
 });
 
+// ── IPC: VANTS Clipper integrado dentro del Launcher (Instant Replay F8 · Medal · SoundCloud) ─
+let clipperChild = null;
+
+function findClipperExe() {
+  const localApp = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    path.join(localApp, 'VANTSGAMES', 'VANTS-Clipper', 'VANTS-Clipper.exe'),
+    path.join(os.homedir(), 'AppData', 'Local', 'VANTSGAMES', 'VANTS-Clipper', 'VANTS-Clipper.exe'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (p && fs.existsSync(p)) return p;
+    } catch { /* ignorar */ }
+  }
+  return null;
+}
+
+async function checkMedalApiLocal() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1200);
+    const res = await fetch('http://127.0.0.1:12665/api/v1/context/submit', {
+      method: 'OPTIONS',
+      signal: controller.signal,
+    }).catch(() => null);
+    clearTimeout(timer);
+    return Boolean(res);
+  } catch {
+    return false;
+  }
+}
+
+ipcMain.handle('vants:clipper-status', async () => {
+  const exePath = findClipperExe();
+  const running = Boolean(clipperChild && !clipperChild.killed && clipperChild.exitCode === null);
+  const medalLocalActive = await checkMedalApiLocal();
+  return { installed: Boolean(exePath), exePath, running, medalLocalActive };
+});
+
+ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
+  const exePath = findClipperExe();
+  if (!exePath) {
+    return { ok: false, error: 'clipper_not_installed' };
+  }
+  const argsByMode = {
+    'instant-replay': ['--instant-replay'],
+    valorant: ['--launch-valorant', '--instant-replay'],
+    chequeo: ['--chequeo'],
+    open: [],
+  };
+  const args = argsByMode[String(mode || 'instant-replay')] || ['--instant-replay'];
+  try {
+    const { spawn } = require('node:child_process');
+    clipperChild = spawn(exePath, args, {
+      cwd: path.dirname(exePath),
+      detached: true,
+      stdio: 'ignore',
+    });
+    clipperChild.unref();
+    return { ok: true, mode: String(mode || 'instant-replay'), pid: clipperChild.pid || null };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || 'clipper_launch_failed') };
+  }
+});
+
+ipcMain.handle('vants:clipper-stop', () => {
+  if (clipperChild && !clipperChild.killed) {
+    try { clipperChild.kill(); } catch { /* ignorar */ }
+  }
+  clipperChild = null;
+  return { ok: true };
+});
+
+ipcMain.handle('vants:clipper-install', async () => {
+  try {
+    const relRes = await fetch('https://api.github.com/repos/feispla/Vants-Releases/releases?per_page=20', {
+      headers: { 'User-Agent': 'VANTS-Launcher', Accept: 'application/vnd.github+json' },
+    });
+    if (!relRes.ok) return { ok: false, error: `github_http_${relRes.status}` };
+    const releases = await relRes.json();
+    const clipperRel = Array.isArray(releases)
+      ? releases.find((r) => !r.draft && String(r.tag_name || '').startsWith('clipper-v'))
+      : null;
+    const asset = clipperRel && Array.isArray(clipperRel.assets)
+      ? clipperRel.assets.find((a) => /^VANTS-Clipper-Setup-.*\.exe$/i.test(String(a.name || '')))
+      : null;
+    if (!asset || !asset.browser_download_url) {
+      return { ok: false, error: 'clipper_asset_not_found' };
+    }
+
+    const dlRes = await fetch(asset.browser_download_url);
+    if (!dlRes.ok) return { ok: false, error: `download_http_${dlRes.status}` };
+    const buf = Buffer.from(await dlRes.arrayBuffer());
+    const tmpExe = path.join(os.tmpdir(), asset.name);
+    fs.writeFileSync(tmpExe, buf);
+
+    await new Promise((resolve, reject) => {
+      execFile(tmpExe, ['/VERYSILENT', '/NORESTART'], { timeout: 180_000 }, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+
+    const installedPath = findClipperExe();
+    return { ok: Boolean(installedPath), exePath: installedPath, version: clipperRel.tag_name };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || 'clipper_install_failed') };
+  }
+});
+
 // ── IPC: Versión y auto-actualización ────────────────────────────────────────
 ipcMain.handle('banter:app-version', () => ({ version: app.getVersion(), packaged: app.isPackaged }));
 ipcMain.handle('banter:check-updates', async () => {

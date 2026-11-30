@@ -17,8 +17,8 @@ jobs:
   build-windows-installer:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -131,7 +131,7 @@ jobs:
           "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.Banter.locale.en-US.yaml"
 
       - name: Publicar en GitHub Releases (repo origen)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: VANTS PC ${{ steps.ver.outputs.tag }}
@@ -164,7 +164,7 @@ jobs:
 
       - name: Publicar instalador en repo público VANTSGAMES/Vants-Releases
         if: steps.winget_check.outputs.public_enabled == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           repository: VANTSGAMES/Vants-Releases
           token: ${{ secrets.RELEASES_GITHUB_TOKEN || secrets.WINGET_GITHUB_TOKEN }}

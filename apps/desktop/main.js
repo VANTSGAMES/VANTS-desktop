@@ -285,7 +285,8 @@ ipcMain.handle('vants:open-external', async (_evt, url) => {
 // Ventana modal integrada dentro de VANTS.exe para membresías / perfil sin salir de la app
 ipcMain.handle('vants:open-inapp-modal', (_evt, url) => {
   const safe = String(url || '').trim();
-  if (!/^https:\/\/(www\.)?vants\.cc(\/|$)/i.test(safe)) {
+  // Todo dentro del launcher: vants.cc y sus subdominios oficiales, y el pago seguro de Stripe.
+  if (!/^https:\/\/((www|int|fn|ai|clips)\.)?vants\.cc(\/|$)/i.test(safe) && !/^https:\/\/(checkout|billing)\.stripe\.com\//i.test(safe)) {
     return { ok: false, error: 'url_no_permitida' };
   }
   const modal = new BrowserWindow({
@@ -297,7 +298,7 @@ ipcMain.handle('vants:open-inapp-modal', (_evt, url) => {
     modal: false,
     autoHideMenuBar: true,
     backgroundColor: '#08080A',
-    title: 'VANTS GAMES · Membresías',
+    title: /stripe\.com/i.test(safe) ? 'VANTS · Pago seguro' : 'VANTS GAMES',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       contextIsolation: true,

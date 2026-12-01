@@ -1,8 +1,9 @@
+import { Emblema, EmblemaRangoXp, TarjetaRango, VisorEmblema3D } from "./components/Rangos";
+import { rangoDeXp } from "./lib/rangos";
 import { useMiniaturasClips, claveMiniatura } from "./lib/clipThumbs";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import {
-  BadgeEmblem,
   IconBolt,
   IconBookmark,
   IconChevronLeft,
@@ -69,6 +70,7 @@ import {
   type LocalClipItem,
   type PerfilPublicoData,
   type ShieldReport,
+  iniciarCheckout,
 } from "./lib/vantsApi";
 
 type ClipsPcTab = "mis" | "comunidad" | "destacados" | "favoritos";
@@ -131,58 +133,76 @@ interface PlanCard {
   sub: string;
   color: string;
   destacado?: boolean;
+  precio: string;
+  checkout: { period: "mo" | "yr" | "one_time"; label: string }[] | null;
   beneficios: string[];
 }
 
 const PLANES_VANTS: PlanCard[] = [
   {
-    id: "pase",
-    nombre: "PASE S4",
-    badge: "TEMPORADA",
-    sub: "Tu pase de batalla competitivo",
-    color: "#38bdf8",
-    beneficios: [
-      "Insignia oficial PLUS en tu perfil VANTS",
-      "2 Shorts automáticos y 2 optimizaciones SEO al día",
-      "Acceso a misiones y recompensas de temporada",
-    ],
-  },
-  {
     id: "pro",
     nombre: "VANTS PRO",
     badge: "MÁS POPULAR",
-    sub: "Máximo rendimiento competitivo",
+    sub: "Todo lo competitivo desbloqueado para subir de rango.",
     color: "#ff0d2e",
     destacado: true,
+    precio: "4,99 € / mes · 39,99 € / año",
+    checkout: [
+      { period: "mo", label: "Mensual · 4,99 €" },
+      { period: "yr", label: "Anual · 39,99 €" },
+    ],
     beneficios: [
-      "Sello PRO junto a tu nick y ficha pública",
-      "0% comisión en inscripciones a torneos abiertos",
-      "Cola prioritaria en VANTS Ranked + 3 Shorts/día",
-      "Crea tus propios torneos de comunidad",
+      "Insignia PRO en tu ficha y sello PRO junto a tu nick",
+      "Cola prioritaria en VANTS Ranked",
+      "Inscripciones sin fee en torneos abiertos",
+      "Marcos y tarjetas premium",
     ],
   },
   {
     id: "creator",
     nombre: "VANTS CREATOR",
     badge: "CREADORES",
-    sub: "Crea, comparte y destaca",
+    sub: "Para quienes muestran la arena: clips, streams y comunidad.",
     color: "#dce2ec",
+    precio: "9,99 € / mes · 79,99 € / año",
+    checkout: [
+      { period: "mo", label: "Mensual · 9,99 €" },
+      { period: "yr", label: "Anual · 79,99 €" },
+    ],
     beneficios: [
-      "Sello CREATOR y difusión automática en Discord",
-      "5 Shorts automáticos y 5 optimizaciones SEO al día",
-      "Prioridad en vitrina de clips y directos VANTS",
+      "Insignia y sello CREATOR",
+      "Canal de clips verificado",
+      "Destacado en la sala de jugadores",
+      "Soporte directo y kit de overlays de marca",
+    ],
+  },
+  {
+    id: "pase",
+    nombre: "PASE S4",
+    badge: "TEMPORADA",
+    sub: "Un solo pago para toda la temporada S4 (180 días).",
+    color: "#38bdf8",
+    precio: "7,99 € · pago único",
+    checkout: [{ period: "one_time", label: "Comprar pase · 7,99 €" }],
+    beneficios: [
+      "Insignia PLUS en tu ficha",
+      "Sello PRO junto a tu nick",
+      "Inscripciones sin fee en torneos abiertos",
     ],
   },
   {
     id: "socio",
     nombre: "SOCIO VANTS",
     badge: "INVITACIÓN",
-    sub: "Apoya el proyecto, sé parte",
+    sub: "El programa de socios de la marca.",
     color: "#f5c044",
+    precio: "Solo por invitación",
+    checkout: null,
     beneficios: [
-      "Sello mítico SOCIO VANTS y voto en el circuito",
-      "Acceso al canal privado de socios en Discord",
-      "15 Shorts automáticos y 15 optimizaciones SEO al día",
+      "Insignia PARTNER en tu ficha",
+      "Voto en decisiones del circuito",
+      "Acceso al Discord privado",
+      "Descuentos en la tienda oficial",
     ],
   },
 ];
@@ -531,6 +551,7 @@ export function App() {
   const [insigniasCat, setInsigniasCat] = useState<InsigniaCatalogItem[]>([]);
   const [misInsignias, setMisInsignias] = useState<string[]>(["MEMBER"]);
   const [perfilActivo, setPerfilActivo] = useState<PerfilPublicoData | null>(null);
+  const [insignia3d, setInsignia3d] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -888,6 +909,23 @@ export function App() {
       </div>
     );
 
+  // Pago de planes: Stripe se abre en una ventana del launcher (sin salir al navegador).
+  const [pagando, setPagando] = useState<string | null>(null);
+  const pagarPlan = async (plan: PlanCard, period: "mo" | "yr" | "one_time") => {
+    if (!session?.token) {
+      showToast("Inicia sesión con VANTS Identity para activar un plan.");
+      setTab("perfil");
+      return;
+    }
+    setPagando(plan.id + period);
+    const r = await iniciarCheckout(session.token, plan.id, period === "one_time" ? undefined : period);
+    setPagando(null);
+    if (r.ok && r.url) {
+      openInApp(r.url);
+      showToast("Pago seguro de Stripe abierto en el launcher. Tu plan se activa al confirmar.");
+    } else showToast("No se pudo abrir el pago (" + (r.error || "error") + ").");
+  };
+
   // Directos: se ven dentro del launcher (reproductor + chat); en el navegador, en su web.
   const verDirecto = (d: DirectoItem) => {
     if (desktop?.verDirecto) {
@@ -1084,8 +1122,6 @@ export function App() {
   ];
 
   const currentXp = perfilActivo?.xp ?? 0;
-  const vantsLevel = Math.max(1, Math.floor(currentXp / 250) + 1);
-  const xpProgressPct = Math.min(100, Math.round(((currentXp % 250) / 250) * 100));
   const viewingOtherPlayer = Boolean(perfilActivo && (!myPid || perfilActivo.pid !== myPid));
 
   return (
@@ -2397,7 +2433,7 @@ export function App() {
                                   <span>{j.nick}</span>
                                   {j.sello && <span className="tag gold">{j.sello}</span>}
                                 </div>
-                                <div className="podium-xp">{j.xp} XP</div>
+                                <div className="podium-xp pro-podio-xp"><EmblemaRangoXp xp={j.xp} size={26} /> {j.xp} XP</div>
                                 <div className="podium-elo">
                                   {j.elo != null ? `${j.elo} ELO` : "SIN ELO"}
                                   {j.nivel != null && <span className="tag ok">Lv. {j.nivel}</span>}
@@ -2424,7 +2460,7 @@ export function App() {
                           <span>JUGADOR</span>
                           <span>XP</span>
                           <span>ELO</span>
-                          <span>NIVEL</span>
+                          <span>RANGO</span>
                         </div>
                         <div className="rank-tbody">
                           {filteredJugadores.map((j, idx) => (
@@ -2457,7 +2493,10 @@ export function App() {
                               </div>
                               <span className="rank-t-xp mono">{j.xp}</span>
                               <span className="rank-t-elo mono">{j.elo != null ? j.elo : "—"}</span>
-                              <span className="rank-t-lvl">{j.nivel != null ? `Lv. ${j.nivel}` : "—"}</span>
+                              <span className="rank-t-lvl pro-rango-celda" title={j.nivel != null ? `FACEIT nivel ${j.nivel}` : undefined}>
+                                <EmblemaRangoXp xp={j.xp} size={30} />
+                                <span>{rangoDeXp(j.xp).actual.nombre}</span>
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -2737,7 +2776,7 @@ export function App() {
                         </h2>
                         {perfilActivo?.sello && <span className="tag red">{perfilActivo.sello}</span>}
                         {perfilActivo?.fundador && <span className="tag gold">FUNDADOR VANTS</span>}
-                        <span className="tag ok">NIVEL {vantsLevel}</span>
+                        <span className="tag ok pro-tag-rango"><EmblemaRangoXp xp={currentXp} size={18} /> RANGO {rangoDeXp(currentXp).actual.nombre.toUpperCase()}</span>
                       </div>
 
                       <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--text-2)" }}>
@@ -2747,12 +2786,14 @@ export function App() {
                             "Inicia sesión o selecciona un jugador en el Ranking para inspeccionar su ficha completa."}
                       </p>
 
-                      <div className="xp-track" title={`Progreso al Nivel ${vantsLevel + 1}: ${xpProgressPct}%`}>
-                        <div className="xp-fill" style={{ width: `${Math.max(8, xpProgressPct)}%` }} />
+                      <div className="xp-track" title={rangoDeXp(currentXp).siguiente ? `Progreso a ${rangoDeXp(currentXp).siguiente!.nombre}` : "Rango máximo"}>
+                        <div className="xp-fill" style={{ width: `${Math.max(6, Math.round(rangoDeXp(currentXp).progreso * 100))}%` }} />
                       </div>
                     </div>
                   </div>
                 </section>
+
+                <TarjetaRango xp={currentXp} />
 
                 <div className="grid-cards">
                   <article className="card">
@@ -2889,8 +2930,8 @@ export function App() {
                   {visibleBadges.map((b) => {
                     const unlocked = misInsignias.includes(b.code);
                     return (
-                      <div key={b.code} className={`badge-card ${unlocked ? "unlocked" : ""}`}>
-                        <BadgeEmblem forma={b.forma} color={b.color} code={b.code} unlocked={unlocked} />
+                      <div key={b.code} className={`badge-card ${unlocked ? "unlocked" : ""}`} role="button" tabIndex={0} onClick={() => setInsignia3d(b.code)} onKeyDown={(e) => e.key === "Enter" && setInsignia3d(b.code)} title="Ver en 3D">
+                        <Emblema code={b.code} size={64} bloqueado={!unlocked} titulo={b.nombre} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                             <strong
@@ -2928,6 +2969,17 @@ export function App() {
               </>
             )}
 
+            {insignia3d && (
+              <div className="pro-modal" role="dialog" aria-label={`Insignia ${insignia3d} en 3D`} onClick={() => setInsignia3d(null)}>
+                <div className="pro-modal-caja" onClick={(e) => e.stopPropagation()}>
+                  <VisorEmblema3D code={insignia3d} size={300} />
+                  <div className="pro-modal-titulo">{(catalogBadges.find((x) => x.code === insignia3d)?.nombre || insignia3d).toUpperCase()}</div>
+                  <p className="card-meta">{catalogBadges.find((x) => x.code === insignia3d)?.descripcion}</p>
+                  <button type="button" className="btn sm" onClick={() => setInsignia3d(null)}>CERRAR</button>
+                </div>
+              </div>
+            )}
+
             {/* ==================== PLANES & MEMBRESÍAS ==================== */}
             {tab === "planes" && (
               <>
@@ -2944,10 +2996,10 @@ export function App() {
                     <button
                       type="button"
                       className="btn primary"
-                      onClick={() => openInApp("https://vants.cc/membresias")}
+                      onClick={() => openInApp("https://vants.cc/perfil/membresia")}
                     >
                       <IconCrown size={15} />
-                      <span>GESTIONAR MEMBRESÍA</span>
+                      <span>GESTIONAR MI MEMBRESÍA</span>
                     </button>
                   </div>
                 </section>
@@ -2972,14 +3024,25 @@ export function App() {
                           </li>
                         ))}
                       </ul>
-                      <button
-                        type="button"
-                        className={`btn ${plan.destacado ? "primary" : ""} plan-btn`}
-                        onClick={() => openInApp("https://vants.cc/membresias")}
-                      >
-                        <span>ACTIVAR {plan.nombre}</span>
-                        <IconChevronRight size={14} />
-                      </button>
+                      <div className="pro-plan-precio" style={{ color: plan.color }}>{plan.precio}</div>
+                      {plan.checkout ? (
+                        <div className="pro-plan-botones">
+                          {plan.checkout.map((c, i) => (
+                            <button
+                              key={c.period}
+                              type="button"
+                              className={`btn ${plan.destacado || i === 0 ? "primary" : ""} plan-btn`}
+                              disabled={pagando !== null}
+                              onClick={() => void pagarPlan(plan, c.period)}
+                            >
+                              <span>{pagando === plan.id + c.period ? "ABRIENDO PAGO SEGURO…" : c.label.toUpperCase()}</span>
+                              <IconChevronRight size={14} />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="card-meta">La organización contacta directamente a los socios.</p>
+                      )}
                     </article>
                   ))}
                 </div>

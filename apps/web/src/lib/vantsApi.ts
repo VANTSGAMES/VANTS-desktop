@@ -333,3 +333,21 @@ export async function fetchMisInsignias(token: string): Promise<{ pid: string | 
     return null;
   }
 }
+
+export const VANTS_FN_ORIGIN = "https://fn.vants.cc";
+
+/** Sesión de pago de Stripe para un plan (misma función que usa vants.cc/membresias). */
+export async function iniciarCheckout(token: string, plan: string, period?: "mo" | "yr"): Promise<{ ok: boolean; url?: string; error?: string }> {
+  try {
+    const res = await fetch(VANTS_FN_ORIGIN + "/fn/stripe-checkout/api/checkout/start", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ plan, period, return_to: "https://vants.cc/membresias" }),
+    });
+    const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+    if (res.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) return { ok: true, url: j.url };
+    return { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}

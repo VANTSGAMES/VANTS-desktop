@@ -30,3 +30,40 @@
 .launcher-game-img.oficial { object-position: center 30%; }
 .launcher-online.inactivo { color: #f5c044; }
 .launcher-online.inactivo i { background: #f5c044; box-shadow: 0 0 8px rgba(245, 192, 68, 0.7); }
+
+/* ---------- Rangos VANTS (emblemas 2D/3D) ---------- */
+.pro-emblema { display: inline-block; flex: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55)); }
+.pro-emblema-vacio { display: inline-block; border-radius: 50%; background: var(--carbon-3); }
+.pro-visor3d { position: relative; display: grid; place-items: center; margin-inline: auto; }
+.pro-rango-celda { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.pro-podio-xp { display: inline-flex; align-items: center; gap: 6px; }
+.pro-tag-rango { display: inline-flex; align-items: center; gap: 6px; }
+.pro-rango {
+  display: grid; grid-template-columns: 260px 1fr; gap: 20px; align-items: center; margin: 16px 0;
+  padding: 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: radial-gradient(420px 220px at 12% 50%, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%), var(--carbon-1);
+}
+.pro-rango-visor { display: grid; justify-items: center; gap: 4px; }
+.pro-rango-nombre { font-family: var(--f-display); font-size: 26px; font-weight: 800; text-transform: uppercase; line-height: 1; }
+.pro-rango-sub { font-size: 11px; color: var(--muted); }
+.pro-rango-titulo { margin: 4px 0 10px; font-family: var(--f-display); font-size: 30px; font-weight: 800; text-transform: uppercase; }
+.pro-rango-titulo span { color: var(--muted); font-size: 18px; }
+.pro-barra { position: relative; height: 10px; border-radius: 999px; background: var(--carbon-3); overflow: hidden; border: 1px solid var(--line-soft); }
+.pro-barra > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--red), var(--c, #ff6a7f)); box-shadow: 0 0 14px -2px var(--red); }
+.pro-escalera { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.pro-peldano { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--carbon-2); color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+.pro-peldano.logrado { color: var(--text-2); }
+.pro-peldano.activo { border-color: var(--c); color: #fff; box-shadow: 0 0 0 1px var(--c); }
+@media (max-width: 1100px) { .pro-rango { grid-template-columns: 1fr; } .pro-escalera { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.badge-card[role="button"] { cursor: pointer; }
+.badge-card[role="button"]:hover { border-color: var(--line-crimson); }
+
+/* Modal 3D de insignias */
+.pro-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(5, 5, 8, 0.78); backdrop-filter: blur(6px); }
+.pro-modal-caja { display: grid; justify-items: center; gap: 8px; padding: 22px 26px; border-radius: 18px; background: var(--carbon-1); border: 1px solid var(--line-crimson); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); max-width: 420px; text-align: center; }
+.pro-modal-titulo { font-family: var(--f-display); font-size: 24px; font-weight: 800; }
+
+/* ---------- Planes (igual que vants.cc) ---------- */
+.pro-plan-precio { margin: 10px 0 8px; font-family: var(--f-display); font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
+.pro-plan-botones { display: grid; gap: 8px; margin-top: auto; }
+.pro-plan-botones .plan-btn { width: 100%; justify-content: space-between; }

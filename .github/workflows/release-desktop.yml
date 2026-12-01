@@ -56,12 +56,20 @@ jobs:
           # release clipper-v* de feispla/Vants-Releases, se verifica su SHA-256 y se empaqueta
           # como recurso (resources\clipper\VANTS-Clipper.exe). Sin él, la release falla.
           $headers = @{ "User-Agent" = "vants-pc-release"; "Accept" = "application/vnd.github+json" }
+          # 1) feispla/Vants-Releases (clipper-v*, CLIPPER-SHA256SUMS.txt); 2) si no hay, la última
+          #    release v* del repo público VANTSGAMES/VANTS-Clipper (SHA256SUMS.txt).
           $rels = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/feispla/Vants-Releases/releases?per_page=30"
           $rel = $rels | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like "clipper-v*" -and ($_.assets | Where-Object { $_.name -eq "VANTS-Clipper.exe" }) } | Select-Object -First 1
-          if (-not $rel) { throw "No hay ninguna release clipper-v* con VANTS-Clipper.exe. Publica primero el Clipper (rama claude/puente-vants-pc)." }
+          $shaNombre = "CLIPPER-SHA256SUMS.txt"
+          if (-not $rel) {
+            $rels = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/VANTSGAMES/VANTS-Clipper/releases?per_page=30"
+            $rel = $rels | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like "v*" -and ($_.assets | Where-Object { $_.name -eq "VANTS-Clipper.exe" }) } | Select-Object -First 1
+            $shaNombre = "SHA256SUMS.txt"
+          }
+          if (-not $rel) { throw "No hay ninguna release del Clipper con VANTS-Clipper.exe (ni clipper-v* en Vants-Releases ni v* en VANTS-Clipper)." }
           $exeAsset = $rel.assets | Where-Object { $_.name -eq "VANTS-Clipper.exe" } | Select-Object -First 1
-          $shaAsset = $rel.assets | Where-Object { $_.name -eq "CLIPPER-SHA256SUMS.txt" } | Select-Object -First 1
-          if (-not $shaAsset) { throw "Falta CLIPPER-SHA256SUMS.txt en $($rel.tag_name)" }
+          $shaAsset = $rel.assets | Where-Object { $_.name -eq $shaNombre } | Select-Object -First 1
+          if (-not $shaAsset) { throw "Falta $shaNombre en $($rel.tag_name)" }
           $dir = "apps/desktop/clipper"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           Invoke-WebRequest -Headers $headers -Uri $exeAsset.browser_download_url -OutFile "$dir/VANTS-Clipper.exe"
@@ -73,7 +81,7 @@ jobs:
           if ($esperado -ne $real) { throw "SHA-256 de VANTS-Clipper.exe no coincide ($real vs $esperado)" }
           & "$dir/VANTS-Clipper.exe" --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "VANTS-Clipper.exe --help devolvió $LASTEXITCODE" }
-          @{ tag = $rel.tag_name; version = $rel.tag_name -replace "^clipper-v", ""; sha256 = $real } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$dir/clipper-version.json"
+          @{ tag = $rel.tag_name; version = $rel.tag_name -replace "^(clipper-)?v", ""; sha256 = $real } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$dir/clipper-version.json"
           Write-Host "OK: VANTS Clipper $($rel.tag_name) integrado ($real)"
 
       - name: Generar instalador Windows NSIS (VANTS-Setup.exe)

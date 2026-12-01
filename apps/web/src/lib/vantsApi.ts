@@ -50,6 +50,7 @@ export interface LocalClipItem {
   path: string;
   sizeMb: number;
   mtimeMs: number;
+  origen?: "clipper" | string;
 }
 
 export interface ShieldReport {
@@ -74,7 +75,9 @@ export interface VantsDesktopBridge {
   launchGame: (gameId: string) => Promise<{ ok: boolean; error?: string }>;
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
   openInAppModal?: (url: string) => Promise<{ ok: boolean; error?: string }>;
+  verDirecto?: (plataforma: string, canal: string, nombre?: string) => Promise<{ ok: boolean; error?: string }>;
   scanCortexClips: () => Promise<{ folders: string[]; clips: LocalClipItem[] }>;
+  clipThumb?: (filePath: string) => Promise<{ ok: boolean; dataUrl?: string }>;
   openClipFile: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
   revealClipFolder: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
   runShieldCheck: () => Promise<ShieldReport>;

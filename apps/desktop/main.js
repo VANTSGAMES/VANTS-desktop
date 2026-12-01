@@ -12,7 +12,8 @@
  *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
 
-const { app, BrowserWindow, ipcMain, shell, Notification } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage } = require('electron');
+const { abrirVisorDirecto } = require('./visorDirecto');
 const puente = require('./clipperBridge');
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
@@ -172,8 +173,20 @@ function scanCortexClipsLocal() {
     }
   };
   for (const d of dirs) walk(d, 0);
+  // Clips de VANTS Clipper (Instant Replay F8, 9:16 y montajes) dentro de "Mis clips"
+  try {
+    const estado = puente.leerEstado();
+    for (const c of puente.listarClipsClipper(estado, process.env, 60)) {
+      if (clips.some((x) => x.path === c.ruta)) continue;
+      const tipo = { 'instant-replay': 'Instant Replay', vertical: 'Vertical 9:16', montaje: 'Montaje' }[c.tipo] || 'VANTS Clipper';
+      clips.push({ name: c.nombre, game: tipo, path: c.ruta, sizeMb: Number((c.bytes / 1048576).toFixed(1)), mtimeMs: c.fecha, origen: 'clipper' });
+    }
+    for (const d of puente.carpetasClips(estado)) if (fs.existsSync(d) && !dirs.includes(d)) dirs.push(d);
+  } catch {
+    // Clipper no instalado todavía
+  }
   clips.sort((a, b) => b.mtimeMs - a.mtimeMs);
-  return { folders: dirs, clips: clips.slice(0, 24) };
+  return { folders: dirs, clips: clips.slice(0, 60) };
 }
 
 function createMainWindow() {
@@ -296,8 +309,32 @@ ipcMain.handle('vants:open-inapp-modal', (_evt, url) => {
   return { ok: true };
 });
 
+// ── IPC: Directos dentro del launcher (reproductor + chat) ─────────────────────
+ipcMain.handle('vants:ver-directo', (_evt, datos) => {
+  const d = datos && typeof datos === 'object' ? datos : {};
+  return abrirVisorDirecto({
+    BrowserWindow, WebContentsView, parent: mainWindow,
+    plataforma: d.plataforma, canal: d.canal, nombre: d.nombre,
+    icono: path.join(__dirname, 'build', 'icon.png'),
+  });
+});
+
 // ── IPC: Clips locales (Razer Cortex / Capturas) ─────────────────────────────
 ipcMain.handle('banter:scan-cortex-clips', () => scanCortexClipsLocal());
+
+// Miniatura del propio clip (fotograma del vídeo) con el proveedor de miniaturas del sistema.
+ipcMain.handle('vants:clip-thumb', async (_evt, filePath) => {
+  try {
+    const ruta = String(filePath || '');
+    if (!isPathInsideAllowedRoots(ruta) || !VIDEO_EXTS.has(path.extname(ruta).toLowerCase()) || !fs.existsSync(ruta)) return { ok: false };
+    if (process.platform !== 'win32' && process.platform !== 'darwin') return { ok: false, motivo: 'sin_proveedor' };
+    const img = await nativeImage.createThumbnailFromPath(ruta, { width: 480, height: 270 });
+    if (!img || img.isEmpty()) return { ok: false };
+    return { ok: true, dataUrl: 'data:image/jpeg;base64,' + img.toJPEG(72).toString('base64') };
+  } catch {
+    return { ok: false };
+  }
+});
 
 ipcMain.handle('vants:open-clip', async (_evt, filePath) => {
   if (!isPathInsideAllowedRoots(filePath) || !fs.existsSync(filePath)) {

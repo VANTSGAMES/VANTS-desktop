@@ -1,0 +1,32 @@
+/* ============================================================
+   VANTS PC · capa "Pro" (2026-12)
+   Cabeceras oficiales, miniaturas reales, Biblioteca, directos
+   integrados, rangos, perfil competitivo, planes, Shield y voz.
+   ============================================================ */
+
+/* ---------- Cabecera oficial de Clips PC ---------- */
+.clips-banner.oficial { min-height: 148px; border-color: rgba(255, 32, 62, 0.55); }
+.clips-banner.oficial .clips-banner-scrim {
+  background:
+    radial-gradient(420px 180px at 82% 50%, rgba(255, 13, 46, 0.28), transparent 70%),
+    linear-gradient(90deg, #07070b 0%, rgba(8, 8, 13, 0.92) 38%, rgba(10, 8, 14, 0.55) 100%);
+}
+.clips-banner-marca {
+  position: absolute; z-index: 1; right: 300px; top: 50%; transform: translateY(-50%);
+  height: 62%; max-height: 92px; width: auto; opacity: 0.14; pointer-events: none;
+  filter: drop-shadow(0 0 18px rgba(255, 13, 46, 0.35));
+}
+@media (max-width: 1180px) { .clips-banner-marca { display: none; } }
+
+/* Miniatura en preparación (en lugar de la imagen genérica del juego) */
+.clips-thumb-fallback.cargando {
+  gap: 6px; align-content: center; justify-items: center; font-size: 11px; letter-spacing: 0.04em;
+  background: linear-gradient(110deg, #120c12 0%, #1d1219 40%, #120c12 80%); background-size: 220% 100%;
+  animation: pro-brillo 1.4s linear infinite;
+}
+@keyframes pro-brillo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* ---------- Biblioteca: portadas oficiales y anti-cheat ---------- */
+.launcher-game-img.oficial { object-position: center 30%; }
+.launcher-online.inactivo { color: #f5c044; }
+.launcher-online.inactivo i { background: #f5c044; box-shadow: 0 0 8px rgba(245, 192, 68, 0.7); }

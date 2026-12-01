@@ -24,6 +24,7 @@
       "preload.js",
       "shieldHeartbeat.js",
       "clipperBridge.js",
+      "visorDirecto.js",
       ".ac-config.json",
       "package.json",
       "build/icon.png",

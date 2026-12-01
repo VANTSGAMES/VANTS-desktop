@@ -17,9 +17,12 @@ const desktopApi = {
   launchGame: (gameId) => ipcRenderer.invoke('vants:launch-game', String(gameId || '')),
   openExternal: (url) => ipcRenderer.invoke('vants:open-external', String(url || '')),
   openInAppModal: (url) => ipcRenderer.invoke('vants:open-inapp-modal', String(url || '')),
+  // Directo de Twitch/Kick dentro del launcher (reproductor + chat)
+  verDirecto: (plataforma, canal, nombre) => ipcRenderer.invoke('vants:ver-directo', { plataforma: String(plataforma || ''), canal: String(canal || ''), nombre: String(nombre || '') }),
 
   // Detector y gestión de clips locales (Razer Cortex / Capturas de Windows)
   scanCortexClips: () => ipcRenderer.invoke('banter:scan-cortex-clips'),
+  clipThumb: (filePath) => ipcRenderer.invoke('vants:clip-thumb', String(filePath || '')),
   openClipFile: (filePath) => ipcRenderer.invoke('vants:open-clip', String(filePath || '')),
   revealClipFolder: (filePath) => ipcRenderer.invoke('vants:reveal-clip', String(filePath || '')),
 

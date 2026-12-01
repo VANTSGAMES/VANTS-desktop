@@ -1,3 +1,4 @@
+import { useMiniaturasClips, claveMiniatura } from "./lib/clipThumbs";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import {
@@ -276,6 +277,15 @@ const DEFAULT_INSIGNIAS: InsigniaCatalogItem[] = [
     requisito: "Invitación / Socio VANTS",
   },
 ];
+
+/** Anti-cheat de cada juego (ids de VANTS Shield). Warzone (Ricochet) no expone servicio detectable. */
+const ANTICHEAT_JUEGO: Record<string, { id: string; nombre: string }> = {
+  valorant: { id: "vanguard", nombre: "Vanguard" },
+  lol: { id: "vanguard", nombre: "Vanguard" },
+  cs2: { id: "faceit", nombre: "FACEIT AC" },
+  fortnite: { id: "eac", nombre: "Easy Anti-Cheat" },
+  fc27: { id: "eaac", nombre: "EA Javelin" },
+};
 
 interface GameEntry {
   id: string;
@@ -803,6 +813,8 @@ export function App() {
     });
   };
 
+  const miniaturas = useMiniaturasClips(localClips, desktop);
+
   const localClipViews = useMemo<ClipView[]>(
     () =>
       localClips.map((c) => ({
@@ -813,12 +825,12 @@ export function App() {
         author: `${c.sizeMb} MB`,
         when: timeAgoEs(c.mtimeMs),
         ts: c.mtimeMs,
-        thumb: null,
+        thumb: miniaturas[claveMiniatura(c)] || null,
         source: "local" as const,
-        badge: "LOCAL",
+        badge: c.origen === "clipper" ? "CLIPPER" : "LOCAL",
         onPlay: () => void desktop?.openClipFile(c.path),
       })),
-    [localClips, desktop],
+    [localClips, desktop, miniaturas],
   );
 
   const communityClipViews = useMemo<ClipView[]>(
@@ -865,17 +877,24 @@ export function App() {
     void scanLocalClips();
   };
 
-  const renderClipThumb = (c: ClipView) => {
-    const poster = c.gameKey ? `./img/juegos/poster-${c.gameKey}.jpg` : null;
-    return c.thumb ? (
+  // Siempre la imagen real del clip; mientras se extrae el fotograma, un marco de carga.
+  const renderClipThumb = (c: ClipView) =>
+    c.thumb ? (
       <img src={c.thumb} alt={c.title} className="clips-thumb-img" loading="lazy" />
-    ) : poster ? (
-      <img src={poster} alt={c.title} className="clips-thumb-img poster" loading="lazy" />
     ) : (
-      <div className="clips-thumb-fallback">
+      <div className={`clips-thumb-fallback ${c.source === "local" ? "cargando" : ""}`}>
         <IconFilm size={26} />
+        {c.source === "local" && <span>Generando miniatura…</span>}
       </div>
     );
+
+  // Directos: se ven dentro del launcher (reproductor + chat); en el navegador, en su web.
+  const verDirecto = (d: DirectoItem) => {
+    if (desktop?.verDirecto) {
+      void desktop.verDirecto(d.plataforma, d.canal, d.nombre).then((r) => {
+        if (!r.ok) openUrl(d.url);
+      });
+    } else openUrl(d.url);
   };
 
   const handleRefreshGames = () => {
@@ -917,7 +936,7 @@ export function App() {
       titleRest: "ANTS OPEN 2026",
       words: ["VALORANT", "CS2", "FORTNITE"],
       sub: "Inscripciones abiertas para escuadras y copas individuales en LATAM",
-      cta: isPc ? "Abrir Lanzador ↗" : "Ver Disciplinas ↗",
+      cta: isPc ? "Abrir Biblioteca ↗" : "Ver Disciplinas ↗",
       bg: "./img/juegos/valorant.jpg",
       onClick: () => setTab("juegos"),
     },
@@ -1012,7 +1031,7 @@ export function App() {
     },
     {
       id: "juegos",
-      label: isPc ? "Lanzador PC" : "Torneos",
+      label: isPc ? "Biblioteca" : "Torneos",
       icon: <IconGamepad size={18} style={{ color: "#818cf8" }} />,
     },
     {
@@ -1528,19 +1547,19 @@ export function App() {
                   <div className="launcher-banner-scrim" />
                   <div className="launcher-banner-copy">
                     <h1 className="launcher-title">
-                      LANZADOR <span>PC</span>
+                      BIBLIOTECA <span>COMPETITIVA</span>
                     </h1>
                     <div className="launcher-subtitle">
-                      TUS <span>JUEGOS</span>, UN SOLO <span>LUGAR</span>
+                      TU <span>ARSENAL</span> VERIFICADO PARA EL <span>CIRCUITO</span>
                     </div>
-                    <p>Accede y juega rápidamente a tus títulos favoritos.</p>
+                    <p>Juegos oficiales del circuito VANTS con estado del anti-cheat, inicio en un clic y acceso directo a sus torneos.</p>
                   </div>
                 </section>
 
                 <div className="launcher-games">
                   {PC_GAMES.slice(0, 6).map((g) => (
                     <article key={g.id} className="launcher-game" onClick={() => void handleLaunchGame(g)}>
-                      <img src={`./img/juegos/poster-${g.id}.jpg`} alt={g.name} className="launcher-game-img" loading="lazy" />
+                      <img src={g.cover} alt={g.name} className="launcher-game-img oficial" loading="lazy" />
                       <div className="launcher-game-scrim" />
                       <div className="launcher-game-foot">
                         <div className="launcher-game-name">{g.shortTitle}</div>
@@ -1555,9 +1574,15 @@ export function App() {
                           <IconPlay size={11} />
                           <span>Jugar Ahora</span>
                         </button>
-                        <div className="launcher-online">
-                          <i /> En línea
-                        </div>
+                        {(() => {
+                          const ac = ANTICHEAT_JUEGO[g.id];
+                          const activo = ac ? Boolean(shieldReport?.activeAntiCheats.some((x) => x.id === ac.id)) : false;
+                          return (
+                            <div className={`launcher-online ${ac && !activo ? "inactivo" : ""}`} title={ac ? `${ac.nombre}: ${activo ? "activo" : "no detectado"}` : "Sin anti-cheat de kernel"}>
+                              <i /> {ac ? `${ac.nombre} ${activo ? "activo" : "inactivo"}` : "Listo para jugar"}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </article>
                   ))}
@@ -1692,9 +1717,10 @@ export function App() {
             {/* ==================== CLIPS PC (diseño modular) ==================== */}
             {tab === "clips" && isPc && (
               <div className="clips-pc">
-                <section className="clips-banner">
+                <section className="clips-banner oficial">
                   <img src="./img/ui/hero-vants.jpg" alt="" className="clips-banner-bg" />
                   <div className="clips-banner-scrim" />
+                  <img src="./brand/vants-wordmark.png" alt="VANTS" className="clips-banner-marca" />
                   <div className="clips-banner-copy">
                     <div className="clips-banner-icon">
                       <IconClapper size={34} />
@@ -2141,8 +2167,8 @@ export function App() {
                             className="live-player"
                             role="button"
                             tabIndex={0}
-                            onClick={() => openUrl(destacadoDirecto.url)}
-                            onKeyDown={(e) => e.key === "Enter" && openUrl(destacadoDirecto.url)}
+                            onClick={() => verDirecto(destacadoDirecto)}
+                            onKeyDown={(e) => e.key === "Enter" && verDirecto(destacadoDirecto)}
                           >
                             {destacadoDirecto.miniatura ? (
                               <img src={destacadoDirecto.miniatura} alt={destacadoDirecto.nombre} className="live-thumb" loading="lazy" />
@@ -2176,11 +2202,11 @@ export function App() {
                                 {destacadoDirecto.juego && <span className="tag red">{destacadoDirecto.juego}</span>}
                               </div>
                               <div className="btn-row">
-                                <button type="button" className="btn primary sm" onClick={() => openUrl(destacadoDirecto.url)}>
-                                  <span>VER EN {destacadoDirecto.plataforma.toUpperCase()}</span>
+                                <button type="button" className="btn primary sm" onClick={() => verDirecto(destacadoDirecto)}>
+                                  <span>VER EN VIVO AQUÍ</span>
                                   <IconExternal size={13} />
                                 </button>
-                                <button type="button" className="btn sm" onClick={() => openUrl(destacadoDirecto.url)}>
+                                <button type="button" className="btn sm" onClick={() => verDirecto(destacadoDirecto)}>
                                   <IconHeart size={14} />
                                   <span>SEGUIR</span>
                                 </button>
@@ -2200,8 +2226,8 @@ export function App() {
                               className="live-top-row"
                               role="button"
                               tabIndex={0}
-                              onClick={() => openUrl(d.url)}
-                              onKeyDown={(e) => e.key === "Enter" && openUrl(d.url)}
+                              onClick={() => verDirecto(d)}
+                              onKeyDown={(e) => e.key === "Enter" && verDirecto(d)}
                             >
                               <span className={`live-top-pos ${i === 0 ? "gold" : ""}`}>{i + 1}</span>
                               {d.miniatura ? (
@@ -2263,8 +2289,8 @@ export function App() {
                                 </div>
                                 <p className="card-meta">{d.titulo || d.juego || "Canal verificado de la red VANTS"}</p>
                                 <div className="card-actions">
-                                  <button type="button" className="btn primary sm" onClick={() => openUrl(d.url)}>
-                                    <span>ABRIR TRANSMISIÓN</span>
+                                  <button type="button" className="btn primary sm" onClick={() => verDirecto(d)}>
+                                    <span>{isPc ? "VER EN EL LAUNCHER" : "ABRIR TRANSMISIÓN"}</span>
                                     <IconExternal size={13} />
                                   </button>
                                 </div>

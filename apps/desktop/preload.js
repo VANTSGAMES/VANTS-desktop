@@ -38,6 +38,15 @@ const desktopApi = {
   clipperLaunch: (mode) => ipcRenderer.invoke('vants:clipper-launch', String(mode || 'instant-replay')),
   clipperStop: () => ipcRenderer.invoke('vants:clipper-stop'),
   clipperInstall: () => ipcRenderer.invoke('vants:clipper-install'),
+  // Puente con el Clipper: órdenes, clips, preferencias y eventos en vivo
+  clipperOrden: (orden) => ipcRenderer.invoke('vants:clipper-orden', String(orden || '')),
+  clipperClips: () => ipcRenderer.invoke('vants:clipper-clips'),
+  clipperPrefs: (cambios) => ipcRenderer.invoke('vants:clipper-prefs', cambios && typeof cambios === 'object' ? cambios : null),
+  onClipperEvento: (fn) => {
+    const h = (_e, ev) => { try { fn(ev); } catch { /* ignorar */ } };
+    ipcRenderer.on('vants:clipper-evento', h);
+    return () => ipcRenderer.removeListener('vants:clipper-evento', h);
+  },
 
   // Versión y auto-actualización vía GitHub Releases (electron-updater)
   getAppVersion: () => ipcRenderer.invoke('banter:app-version'),

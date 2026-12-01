@@ -8,9 +8,12 @@
  *     2) Lanzador rápido de juegos (CS2, VALORANT, Fortnite, LoL, Rocket League, Steam).
  *     3) Abrir clips o revelar su carpeta en el Explorador de Windows.
  *     4) Auto-actualización vía GitHub Releases (electron-updater).
+ *     5) VANTS Clipper integrado: estado en vivo, clips de Instant Replay, órdenes y
+ *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
 
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Notification } = require('electron');
+const puente = require('./clipperBridge');
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -104,6 +107,7 @@ function getAllowedClipRoots() {
     roots.push(path.join(localApp, 'Razer', 'Razer Cortex', 'GameClips'));
   }
   roots.push(path.join(os.homedir(), 'Videos'));
+  roots.push(...puente.raicesPermitidas());
   return roots.map((r) => path.resolve(r));
 }
 
@@ -489,17 +493,39 @@ async function checkMedalApiLocal() {
   }
 }
 
+function clipperHijoVivo() {
+  return Boolean(clipperChild && !clipperChild.killed && clipperChild.exitCode === null);
+}
+
 ipcMain.handle('vants:clipper-status', async () => {
   const exePath = findClipperExe();
-  const running = Boolean(clipperChild && !clipperChild.killed && clipperChild.exitCode === null);
+  const estadoPuente = puente.resumen(puente.leerEstado());
+  // Vivo si lo lanzó el Launcher o si el propio Clipper late en el puente (abierto por su cuenta).
+  const running = clipperHijoVivo() || estadoPuente.conectado;
   const medalLocalActive = await checkMedalApiLocal();
-  return { installed: Boolean(exePath), exePath, running, medalLocalActive };
+  return { installed: Boolean(exePath), exePath, running, medalLocalActive, puente: estadoPuente, prefs: puente.leerPrefs(prefsClipperPath()) };
 });
+
+function prefsClipperPath() {
+  return path.join(app.getPath('userData'), 'clipper-prefs.json');
+}
+
+// Órdenes al Clipper en marcha (también si se abrió fuera del Launcher).
+ipcMain.handle('vants:clipper-orden', (_evt, orden) => {
+  if (!puente.resumen(puente.leerEstado()).conectado) return { ok: false, error: 'clipper_no_conectado' };
+  try { return puente.enviarOrden(String(orden || '')); } catch (err) { return { ok: false, error: String((err && err.message) || 'orden_fallida') }; }
+});
+
+ipcMain.handle('vants:clipper-clips', () => puente.listarClipsClipper(puente.leerEstado()));
+ipcMain.handle('vants:clipper-prefs', (_evt, cambios) => (cambios && typeof cambios === 'object' ? puente.guardarPrefs(prefsClipperPath(), cambios) : puente.leerPrefs(prefsClipperPath())));
 
 ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
   const exePath = findClipperExe();
   if (!exePath) {
     return { ok: false, error: 'clipper_not_installed' };
+  }
+  if (clipperHijoVivo() || puente.resumen(puente.leerEstado()).conectado) {
+    return { ok: true, mode: String(mode || 'instant-replay'), yaEnMarcha: true };
   }
   const argsByMode = {
     'instant-replay': ['--instant-replay'],
@@ -523,8 +549,13 @@ ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
 });
 
 ipcMain.handle('vants:clipper-stop', () => {
-  if (clipperChild && !clipperChild.killed) {
-    try { clipperChild.kill(); } catch { /* ignorar */ }
+  // Primero la orden limpia (cierra FFmpeg y suelta la hotkey); si no responde, se mata el hijo.
+  if (puente.resumen(puente.leerEstado()).conectado) {
+    try { puente.enviarOrden('detener'); } catch { /* ignorar */ }
+  }
+  if (clipperHijoVivo()) {
+    const hijo = clipperChild;
+    setTimeout(() => { try { if (hijo && hijo.exitCode === null) hijo.kill(); } catch { /* ignorar */ } }, 4000);
   }
   clipperChild = null;
   return { ok: true };
@@ -588,9 +619,44 @@ ipcMain.handle('banter:install-update', () => {
   return { ok: false };
 });
 
+let dejarDeVigilarClipper = null;
+
+function iniciarIntegracionClipper() {
+  const prefs = puente.leerPrefs(prefsClipperPath());
+  // Eventos del Clipper → interfaz + notificación de Windows al guardar un clip.
+  dejarDeVigilarClipper = puente.vigilarEventos((ev) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('vants:clipper-evento', ev);
+    if (ev.tipo === 'clip_guardado' && puente.leerPrefs(prefsClipperPath()).notificarClips && Notification.isSupported()) {
+      const n = new Notification({ title: 'Clip guardado · VANTS Clipper', body: String(ev.nombre || 'Nuevo clip de Instant Replay'), silent: true });
+      n.on('click', () => { if (ev.ruta && isPathInsideAllowedRoots(ev.ruta)) shell.showItemInFolder(ev.ruta); });
+      n.show();
+    }
+  });
+  // Arranque conjunto: VANTS PC abre el Clipper si el usuario lo eligió.
+  if (prefs.autoIniciar && findClipperExe() && !puente.resumen(puente.leerEstado()).conectado) {
+    setTimeout(() => {
+      const argsByMode = { 'instant-replay': ['--instant-replay'], valorant: ['--launch-valorant', '--instant-replay'], open: [] };
+      try {
+        const { spawn } = require('node:child_process');
+        const exePath = findClipperExe();
+        clipperChild = spawn(exePath, argsByMode[prefs.modo] || ['--instant-replay'], { cwd: path.dirname(exePath), detached: true, stdio: 'ignore' });
+        clipperChild.unref();
+      } catch { /* el panel mostrará que no está en marcha */ }
+    }, 3000);
+  }
+}
+
+app.on('before-quit', () => {
+  if (dejarDeVigilarClipper) dejarDeVigilarClipper();
+  if (puente.leerPrefs(prefsClipperPath()).detenerAlSalir && puente.resumen(puente.leerEstado()).conectado) {
+    try { puente.enviarOrden('detener'); } catch { /* ignorar */ }
+  }
+});
+
 app.whenReady().then(() => {
   createMainWindow();
   setupAutoUpdater();
+  iniciarIntegracionClipper();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

@@ -3,6 +3,10 @@ import { rangoDeXp } from "./lib/rangos";
 import { useMiniaturasClips, claveMiniatura } from "./lib/clipThumbs";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { VantsClipperPanel } from "./components/VantsClipperPanel";
+import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
+import { VantsIA } from "./components/VantsIA";
+import { contextoLauncher, type OrdenIA, type TabLauncher } from "./lib/iaLauncher";
+import type { NubeEntrada } from "@banter/core";
 import {
   IconBolt,
   IconBookmark,
@@ -85,6 +89,7 @@ interface ClipView {
   ts: number;
   thumb: string | null;
   source: "local" | "comunidad";
+  path?: string;
   badge: string;
   onPlay: () => void;
 }
@@ -123,7 +128,25 @@ function timeAgoEs(ts: number): string {
   return `hace ${mo} ${mo === 1 ? "mes" : "meses"}`;
 }
 
-type TabId = "inicio" | "juegos" | "clips" | "directos" | "ranking" | "perfil" | "planes" | "shield";
+type TabId = TabLauncher;
+
+const NOMBRE_TAB: Record<TabId, string> = {
+  inicio: "Inicio", juegos: "Biblioteca", clips: "Clips PC", directos: "Directos", ranking: "Ranking",
+  perfil: "tu Perfil", planes: "Planes", shield: "VANTS Shield", ia: "VANTS IA",
+};
+
+const ERRORES_NUBE: Record<string, string> = {
+  sin_sesion: "inicia sesión en Perfil",
+  clip_demasiado_grande: "supera los 95 MB",
+  formato_no_admitido: "formato no admitido",
+  archivo_no_encontrado: "el archivo ya no existe",
+  demasiadas_subidas: "límite diario de subidas",
+  creditos_insuficientes: "no tienes créditos suficientes",
+  limite_subidas_dia: "límite diario de YouTube",
+  youtube_no_conectado: "conecta YouTube en Clips PC",
+  ruta_no_permitida: "carpeta no permitida",
+  en_curso: "ya se está subiendo",
+};
 type GameCategory = "todos" | "fps" | "royale" | "moba";
 
 interface PlanCard {
@@ -493,6 +516,36 @@ function formatCompactNumber(n: number): string {
   return n.toLocaleString("es-ES");
 }
 
+/** Estado de un clip local en la nube y en YouTube, con sus botones. */
+function ClipNube({ entrada, fase, onSubir }: { entrada?: NubeEntrada; fase?: string; onSubir: (youtube: boolean) => void }) {
+  const parar = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  if (fase === "subiendo" || fase === "youtube") {
+    return <div className="clips-nube" onClick={parar}><span className="clips-nube-estado">{fase === "subiendo" ? "Subiendo a la nube…" : "Publicando en YouTube…"}</span></div>;
+  }
+  if (entrada?.youtube) {
+    return (
+      <div className="clips-nube" onClick={parar}>
+        <span className="clips-nube-estado ok">☁ En la nube</span>
+        <button type="button" className="clips-nube-btn yt on" onClick={() => openInApp(entrada.youtube!)}>▶ Ver en YouTube</button>
+      </div>
+    );
+  }
+  if (entrada?.id) {
+    return (
+      <div className="clips-nube" onClick={parar}>
+        <span className="clips-nube-estado ok">☁ En la nube</span>
+        <button type="button" className="clips-nube-btn yt" title="Publicar en YouTube (usa créditos VANTS)" onClick={() => onSubir(true)}>▶ YouTube</button>
+      </div>
+    );
+  }
+  return (
+    <div className="clips-nube" onClick={parar}>
+      <button type="button" className="clips-nube-btn" title="Subir a clips.vants.cc" onClick={() => onSubir(false)}>☁ Subir</button>
+      <button type="button" className="clips-nube-btn yt" title="Subir y publicar en YouTube (usa créditos VANTS)" onClick={() => onSubir(true)}>▶ YouTube</button>
+    </div>
+  );
+}
+
 export function App() {
   const desktop = useMemo(() => getDesktopBridge(), []);
   const isPc = Boolean(desktop);
@@ -552,6 +605,12 @@ export function App() {
   const [misInsignias, setMisInsignias] = useState<string[]>(["MEMBER"]);
   const [perfilActivo, setPerfilActivo] = useState<PerfilPublicoData | null>(null);
   const [insignia3d, setInsignia3d] = useState<string | null>(null);
+
+  // Nube (clips.vants.cc), YouTube y voz «saca clip»
+  const [nubeMap, setNubeMap] = useState<Record<string, NubeEntrada>>({});
+  const [nubeFase, setNubeFase] = useState<Record<string, string>>({});
+  const [vozActiva, setVozActiva] = useState(false);
+  const [subidaAuto, setSubidaAuto] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -639,6 +698,42 @@ export function App() {
     showToast("Sesión cerrada correctamente.");
   };
 
+  // El token solo se comparte con el proceso principal para subir clips (en memoria, nunca en disco).
+  useEffect(() => {
+    void desktop?.nubeSesion?.(session?.token ?? null);
+  }, [desktop, session?.token]);
+
+  useEffect(() => {
+    if (!desktop) return;
+    const recargar = () => void desktop.nubeRegistro?.().then((r) => setNubeMap(r || {})).catch(() => {});
+    recargar();
+    void window.banterDesktop?.clipperPrefs?.().then((p) => { setVozActiva(!!p.vozActiva); setSubidaAuto(!!p.subidaAuto); }).catch(() => {});
+    const offNube = desktop.onNubeEvento?.((e) => {
+      setNubeFase((f) => ({ ...f, [e.ruta]: e.fase }));
+      if (e.fase === "en_nube") showToast("☁ Clip subido a clips.vants.cc");
+      if (e.fase === "en_youtube") showToast("▶ Clip publicado en YouTube");
+      if (e.fase === "error") showToast(`No se pudo subir el clip (${ERRORES_NUBE[e.error || ""] || e.error || "error"}).`);
+      if (e.fase !== "subiendo" && e.fase !== "youtube") recargar();
+    });
+    const offVoz = desktop.onVozEvento?.((e) => {
+      showToast(e.ok ? `🎙 «${e.texto}» · clip guardado` : e.error === "clipper_sin_replay" ? "🎙 Te oí, pero el Instant Replay del Clipper no está activo." : "🎙 No se pudo pedir el clip.");
+    });
+    const offVozEstado = desktop.onVozEstado?.((e) => setVozActiva(!!e.activo));
+    return () => { offNube?.(); offVoz?.(); offVozEstado?.(); };
+  }, [desktop]);
+
+  const subirClipLocal = async (ruta: string, youtube: boolean) => {
+    if (!desktop?.nubeSubir) return null;
+    if (!session) {
+      showToast("Inicia sesión en Perfil para subir tus clips.");
+      setTab("perfil");
+      return null;
+    }
+    const r = await desktop.nubeSubir({ ruta, youtube });
+    if (!r.ok && (r.error === "en_curso" || r.error === "sin_sesion")) showToast(`No se pudo subir el clip (${ERRORES_NUBE[r.error]}).`);
+    return r;
+  };
+
   const scanLocalClips = async () => {
     if (!desktop) return;
     setScanningClips(true);
@@ -668,6 +763,66 @@ export function App() {
       showToast("Error al ejecutar VANTS Shield.");
     } finally {
       setCheckingShield(false);
+    }
+  };
+
+  const contextoIA = async () => {
+    const st = await window.banterDesktop?.clipperStatus?.().catch(() => null);
+    const xp = perfilActivo?.xp ?? 0;
+    return contextoLauncher({
+      tab: NOMBRE_TAB[tab],
+      sesion: !!session,
+      rango: session ? rangoDeXp(xp).actual.nombre : null,
+      xp: session ? xp : null,
+      clipsLocales: localClips.length,
+      clipperActivo: !!st?.puente?.instantReplay.activo,
+      vozActiva,
+      subidaAuto,
+      shield: shieldReport ? (shieldReport.status === "clean" ? "limpio" : "con alertas") : null,
+    });
+  };
+
+  /** Órdenes de VANTS IA ejecutadas dentro del launcher. */
+  const ejecutarOrdenIA = async (o: OrdenIA): Promise<string> => {
+    const pc = window.banterDesktop;
+    switch (o.accion) {
+      case "tab":
+        setTab(o.tab);
+        return `Hecho, te llevo a ${NOMBRE_TAB[o.tab]}.`;
+      case "juego": {
+        if (!desktop) return "Abrir juegos solo funciona en VANTS PC.";
+        const r = await desktop.launchGame(o.id);
+        return r.ok ? `Abriendo ${o.nombre}. ¡Suerte en la partida!` : `No pude abrir ${o.nombre}: ¿está instalado en este PC?`;
+      }
+      case "clip": {
+        if (!pc?.clipperOrden) return "Los clips instantáneos funcionan en VANTS PC con VANTS Clipper.";
+        const r = await pc.clipperOrden("guardar_replay");
+        return r.ok ? "Clip pedido al Instant Replay: aparecerá en Clips PC en un segundo." : "El Instant Replay no está en marcha. Actívalo en Clips PC y vuelve a pedírmelo.";
+      }
+      case "subir": {
+        if (!desktop?.nubeSubir) return "La subida de clips funciona en VANTS PC.";
+        if (!session) return "Inicia sesión en Perfil y te subo el clip.";
+        const ultimo = [...localClips].sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+        if (!ultimo) return "Aún no encuentro clips en tu PC. Graba uno con «saca clip» o con F8.";
+        const r = await desktop.nubeSubir({ ruta: ultimo.path, youtube: o.youtube });
+        if (!r.ok) return `No pude subir «${ultimo.name}» (${ERRORES_NUBE[r.error || ""] || r.error || "error"}).`;
+        return o.youtube && r.youtube ? `Publicado en YouTube: ${r.youtube}` : `«${ultimo.name}» ya está en la nube: ${r.video}`;
+      }
+      case "shield":
+        if (!desktop?.runShieldCheck) return "VANTS Shield funciona en VANTS PC.";
+        setTab("shield");
+        await runShield();
+        return "Verificación de VANTS Shield hecha: tienes el resultado en la consola.";
+      case "voz": {
+        if (!pc?.clipperPrefs) return "El comando de voz funciona en VANTS PC (Windows).";
+        const p = await pc.clipperPrefs({ vozActiva: o.activar });
+        setVozActiva(!!p.vozActiva);
+        return o.activar ? "Voz activada: di «saca clip» durante la partida." : "Voz desactivada.";
+      }
+      case "escanear":
+        if (!desktop) return "El detector de clips funciona en VANTS PC.";
+        await scanLocalClips();
+        return "He vuelto a buscar tus clips: los tienes en Clips PC.";
     }
   };
 
@@ -848,6 +1003,7 @@ export function App() {
         ts: c.mtimeMs,
         thumb: miniaturas[claveMiniatura(c)] || null,
         source: "local" as const,
+        path: c.path,
         badge: c.origen === "clipper" ? "CLIPPER" : "LOCAL",
         onPlay: () => void desktop?.openClipFile(c.path),
       })),
@@ -1099,6 +1255,12 @@ export function App() {
       id: "planes",
       label: "Planes",
       icon: <IconStar size={18} style={{ color: "#f5c044" }} />,
+    },
+    {
+      id: "ia",
+      label: "VANTS IA",
+      icon: <IconBolt size={18} style={{ color: "#a78bfa" }} />,
+      badge: "IA",
     },
     ...(isPc
       ? [
@@ -1779,6 +1941,7 @@ export function App() {
                 </section>
 
                 <VantsClipperPanel onToast={showToast} />
+                <AutomatizacionPanel token={session?.token ?? null} onToast={showToast} />
 
                 <div className="clips-tabs-row">
                   <div className="clips-tabs" role="tablist">
@@ -1982,6 +2145,13 @@ export function App() {
                                 <span>{c.game || c.author}</span>
                                 <span>{c.when}</span>
                               </div>
+                              {c.source === "local" && c.path && desktop?.nubeSubir && (
+                                <ClipNube
+                                  entrada={nubeMap[c.path]}
+                                  fase={nubeFase[c.path]}
+                                  onSubir={(yt) => void subirClipLocal(c.path!, yt)}
+                                />
+                              )}
                             </div>
                             <button
                               type="button"
@@ -3121,6 +3291,9 @@ export function App() {
                 </div>
               </>
             )}
+
+            {/* ==================== VANTS IA ==================== */}
+            {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} />}
 
             {/* ==================== VANTS SHIELD (PC) ==================== */}
             {tab === "shield" && isPc && (

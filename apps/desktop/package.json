@@ -26,6 +26,8 @@
       "clipperBridge.js",
       "visorDirecto.js",
       "antiCheat.js",
+      "vozClip.js",
+      "nubeClips.js",
       ".ac-config.json",
       "package.json",
       "build/icon.png",

@@ -16,6 +16,8 @@ const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativ
 const { abrirVisorDirecto } = require('./visorDirecto');
 const { estadoAntiCheats } = require('./antiCheat');
 const puente = require('./clipperBridge');
+const { crearVoz } = require('./vozClip');
+const nube = require('./nubeClips');
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -287,7 +289,7 @@ ipcMain.handle('vants:open-external', async (_evt, url) => {
 ipcMain.handle('vants:open-inapp-modal', (_evt, url) => {
   const safe = String(url || '').trim();
   // Todo dentro del launcher: vants.cc y sus subdominios oficiales, y el pago seguro de Stripe.
-  if (!/^https:\/\/((www|int|fn|ai|clips)\.)?vants\.cc(\/|$)/i.test(safe) && !/^https:\/\/(checkout|billing)\.stripe\.com\//i.test(safe)) {
+  if (!/^https:\/\/((www|int|fn|ai|clips)\.)?vants\.cc(\/|$)/i.test(safe) && !/^https:\/\/(checkout|billing)\.stripe\.com\//i.test(safe) && !/^https:\/\/(www\.youtube\.com\/(watch\?v=|shorts\/)|youtu\.be\/)[\w-]{6,20}/i.test(safe)) {
     return { ok: false, error: 'url_no_permitida' };
   }
   const modal = new BrowserWindow({
@@ -567,7 +569,108 @@ ipcMain.handle('vants:clipper-orden', (_evt, orden) => {
 });
 
 ipcMain.handle('vants:clipper-clips', () => puente.listarClipsClipper(puente.leerEstado()));
-ipcMain.handle('vants:clipper-prefs', (_evt, cambios) => (cambios && typeof cambios === 'object' ? puente.guardarPrefs(prefsClipperPath(), cambios) : puente.leerPrefs(prefsClipperPath())));
+ipcMain.handle('vants:clipper-prefs', (_evt, cambios) => {
+  if (!cambios || typeof cambios !== 'object') return puente.leerPrefs(prefsClipperPath());
+  const prefs = puente.guardarPrefs(prefsClipperPath(), cambios);
+  if (typeof cambios.vozActiva === 'boolean') aplicarVoz(prefs.vozActiva);
+  return prefs;
+});
+
+// ── Voz «saca clip» (reconocimiento local de Windows) ────────────────────────
+const enviarATodas = (canal, datos) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(canal, datos); };
+let voz = null;
+function controladorVoz() {
+  if (!voz) {
+    voz = crearVoz({
+      spawn: require('node:child_process').spawn,
+      alEstado: (e) => enviarATodas('vants:voz-estado', e),
+      alClip: ({ texto, confianza }) => {
+        const t0 = Date.now();
+        const resumen = puente.resumen(puente.leerEstado());
+        if (!resumen.conectado || !resumen.instantReplay.activo) {
+          enviarATodas('vants:voz-evento', { tipo: 'clip', ok: false, error: 'clipper_sin_replay', texto });
+          return;
+        }
+        const r = puente.enviarOrden('guardar_replay');
+        enviarATodas('vants:voz-evento', { tipo: 'clip', ok: r.ok, texto, confianza, ms: Date.now() - t0 });
+      },
+    });
+  }
+  return voz;
+}
+function aplicarVoz(activa) {
+  return activa ? controladorVoz().iniciar() : (voz ? voz.detener() : { activo: false, escuchando: false });
+}
+ipcMain.handle('vants:voz-estado', () => (voz ? voz.estado() : { activo: false, escuchando: false, cultura: null, error: null }));
+
+// ── VANTS Clipper Cloud (clips.vants.cc) y YouTube ───────────────────────────
+// El token de sesión solo vive en memoria del proceso principal (nunca se escribe en disco).
+let tokenNube = null;
+let registroNube = null;
+const registro = () => (registroNube ||= nube.crearRegistro(path.join(app.getPath('userData'), 'nube-clips.json')));
+const enCurso = new Set();
+
+ipcMain.handle('vants:nube-sesion', (_evt, token) => {
+  tokenNube = typeof token === 'string' && token.length >= 16 && token.length <= 8192 ? token : null;
+  return { ok: true, conectado: Boolean(tokenNube) };
+});
+ipcMain.handle('vants:nube-registro', () => registro().todo());
+
+async function miniaturaJpeg(ruta) {
+  if (process.platform !== 'win32' && process.platform !== 'darwin') return null;
+  try {
+    const img = await nativeImage.createThumbnailFromPath(ruta, { width: 640, height: 360 });
+    return img.isEmpty() ? null : img.toJPEG(78);
+  } catch { return null; }
+}
+
+/** Sube un clip (y opcionalmente lo publica en YouTube). Informa del progreso por 'vants:nube-evento'. */
+async function procesarClipNube(ruta, o = {}) {
+  const prefs = puente.leerPrefs(prefsClipperPath());
+  const token = tokenNube;
+  if (!token) return { ok: false, error: 'sin_sesion' };
+  if (!isPathInsideAllowedRoots(ruta)) return { ok: false, error: 'ruta_no_permitida' };
+  const clave = path.resolve(ruta);
+  if (enCurso.has(clave)) return { ok: false, error: 'en_curso' };
+  enCurso.add(clave);
+  const avisar = (fase, extra = {}) => enviarATodas('vants:nube-evento', { ruta: clave, fase, ...extra });
+  try {
+    let hecho = registro().de(clave);
+    if (!hecho || !hecho.id) {
+      avisar('subiendo');
+      const titulo = o.titulo || nube.tituloAuto(clave);
+      const r = await nube.subirClip({ ruta: clave, token, titulo, publico: o.publico ?? prefs.clipsPublicos });
+      if (!r.ok) { avisar('error', { error: r.error }); return r; }
+      hecho = registro().guardar(clave, { id: r.id, video: r.video, titulo });
+      const jpeg = await miniaturaJpeg(clave);
+      if (jpeg) await nube.subirMiniatura({ id: r.id, token, jpeg }).catch(() => null);
+      avisar('en_nube', { id: r.id, video: r.video });
+    }
+    const quiereYoutube = o.youtube ?? prefs.youtubeAuto;
+    if (quiereYoutube && !hecho.youtube) {
+      avisar('youtube');
+      const y = await nube.publicarYoutube({ id: hecho.id, token, titulo: o.titulo || hecho.titulo || nube.tituloAuto(clave), privacidad: o.privacidad || prefs.youtubePrivacidad });
+      if (!y.ok) { avisar('error', { error: y.error, id: hecho.id }); return { ok: false, error: y.error, id: hecho.id, video: hecho.video }; }
+      hecho = registro().guardar(clave, { youtube: y.url });
+      avisar('en_youtube', { id: hecho.id, youtube: y.url });
+      if (Notification.isSupported()) new Notification({ title: 'Clip publicado en YouTube · VANTS', body: y.url, silent: true }).show();
+    }
+    return { ok: true, id: hecho.id, video: hecho.video, youtube: hecho.youtube || null };
+  } catch (err) {
+    const error = String((err && err.message) || 'nube_fallo').slice(0, 80);
+    avisar('error', { error });
+    return { ok: false, error };
+  } finally {
+    enCurso.delete(clave);
+  }
+}
+
+ipcMain.handle('vants:nube-subir', (_evt, o) => {
+  if (!o || typeof o !== 'object' || typeof o.ruta !== 'string') return { ok: false, error: 'datos_no_validos' };
+  const titulo = typeof o.titulo === 'string' ? o.titulo.slice(0, 100) : undefined;
+  const privacidad = ['public', 'unlisted', 'private'].includes(o.privacidad) ? o.privacidad : undefined;
+  return procesarClipNube(o.ruta, { titulo, youtube: o.youtube === true ? true : o.youtube === false ? false : undefined, privacidad, publico: typeof o.publico === 'boolean' ? o.publico : undefined });
+});
 
 ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
   const exePath = findClipperExe();
@@ -673,6 +776,10 @@ function iniciarIntegracionClipper() {
   // Eventos del Clipper → interfaz + notificación de Windows al guardar un clip.
   dejarDeVigilarClipper = puente.vigilarEventos((ev) => {
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('vants:clipper-evento', ev);
+    // Todo automático: cada clip nuevo del Clipper sube a clips.vants.cc (y a YouTube si está activado).
+    if (ev.tipo === 'clip_guardado' && ev.ruta && tokenNube && puente.leerPrefs(prefsClipperPath()).subidaAuto) {
+      setTimeout(() => { procesarClipNube(String(ev.ruta)).catch(() => {}); }, 1500);
+    }
     if (ev.tipo === 'clip_guardado' && puente.leerPrefs(prefsClipperPath()).notificarClips && Notification.isSupported()) {
       const n = new Notification({ title: 'Clip guardado · VANTS Clipper', body: String(ev.nombre || 'Nuevo clip de Instant Replay'), silent: true });
       n.on('click', () => { if (ev.ruta && isPathInsideAllowedRoots(ev.ruta)) shell.showItemInFolder(ev.ruta); });
@@ -694,6 +801,7 @@ function iniciarIntegracionClipper() {
 
 app.on('before-quit', () => {
   if (dejarDeVigilarClipper) dejarDeVigilarClipper();
+  if (voz) voz.detener();
   if (puente.leerPrefs(prefsClipperPath()).detenerAlSalir && puente.resumen(puente.leerEstado()).conectado) {
     try { puente.enviarOrden('detener'); } catch { /* ignorar */ }
   }
@@ -703,6 +811,7 @@ app.whenReady().then(() => {
   createMainWindow();
   setupAutoUpdater();
   iniciarIntegracionClipper();
+  if (puente.leerPrefs(prefsClipperPath()).vozActiva) setTimeout(() => aplicarVoz(true), 2500);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

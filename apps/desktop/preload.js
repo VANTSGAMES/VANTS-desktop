@@ -51,6 +51,29 @@ const desktopApi = {
     return () => ipcRenderer.removeListener('vants:clipper-evento', h);
   },
 
+  // Voz «saca clip» (reconocimiento local de Windows; se activa con clipperPrefs({ vozActiva: true }))
+  vozEstado: () => ipcRenderer.invoke('vants:voz-estado'),
+  onVozEstado: (fn) => {
+    const h = (_e, d) => { try { fn(d); } catch { /* ignorar */ } };
+    ipcRenderer.on('vants:voz-estado', h);
+    return () => ipcRenderer.removeListener('vants:voz-estado', h);
+  },
+  onVozEvento: (fn) => {
+    const h = (_e, d) => { try { fn(d); } catch { /* ignorar */ } };
+    ipcRenderer.on('vants:voz-evento', h);
+    return () => ipcRenderer.removeListener('vants:voz-evento', h);
+  },
+
+  // VANTS Clipper Cloud (clips.vants.cc) y publicación en YouTube
+  nubeSesion: (token) => ipcRenderer.invoke('vants:nube-sesion', typeof token === 'string' ? token : null),
+  nubeSubir: (o) => ipcRenderer.invoke('vants:nube-subir', o && typeof o === 'object' ? o : null),
+  nubeRegistro: () => ipcRenderer.invoke('vants:nube-registro'),
+  onNubeEvento: (fn) => {
+    const h = (_e, d) => { try { fn(d); } catch { /* ignorar */ } };
+    ipcRenderer.on('vants:nube-evento', h);
+    return () => ipcRenderer.removeListener('vants:nube-evento', h);
+  },
+
   // Versión y auto-actualización vía GitHub Releases (electron-updater)
   getAppVersion: () => ipcRenderer.invoke('banter:app-version'),
   checkForUpdates: () => ipcRenderer.invoke('banter:check-updates'),

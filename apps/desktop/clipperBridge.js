@@ -152,7 +152,11 @@ function vigilarEventos(alEvento, { dir = carpetaPuente(), intervaloMs = 2000, d
 }
 
 /** Preferencias del Launcher sobre el Clipper (archivo en userData). */
-const PREFS_POR_DEFECTO = { autoIniciar: false, modo: 'instant-replay', detenerAlSalir: false, notificarClips: true };
+// vozActiva: comando «saca clip» · subidaAuto: cada clip nuevo a clips.vants.cc · youtubeAuto: y a YouTube (usa créditos).
+const PREFS_POR_DEFECTO = {
+  autoIniciar: false, modo: 'instant-replay', detenerAlSalir: false, notificarClips: true,
+  vozActiva: false, subidaAuto: false, youtubeAuto: false, youtubePrivacidad: 'unlisted', clipsPublicos: true,
+};
 
 function leerPrefs(archivo) {
   try { return { ...PREFS_POR_DEFECTO, ...JSON.parse(fs.readFileSync(archivo, 'utf8')) }; } catch { return { ...PREFS_POR_DEFECTO }; }
@@ -164,6 +168,8 @@ function guardarPrefs(archivo, cambios) {
   if (typeof cambios.autoIniciar === 'boolean') limpio.autoIniciar = cambios.autoIniciar;
   if (typeof cambios.detenerAlSalir === 'boolean') limpio.detenerAlSalir = cambios.detenerAlSalir;
   if (typeof cambios.notificarClips === 'boolean') limpio.notificarClips = cambios.notificarClips;
+  for (const k of ['vozActiva', 'subidaAuto', 'youtubeAuto', 'clipsPublicos']) if (typeof cambios[k] === 'boolean') limpio[k] = cambios[k];
+  if (['public', 'unlisted', 'private'].includes(cambios.youtubePrivacidad)) limpio.youtubePrivacidad = cambios.youtubePrivacidad;
   if (['instant-replay', 'valorant', 'open'].includes(cambios.modo)) limpio.modo = cambios.modo;
   const nuevo = { ...actual, ...limpio };
   fs.mkdirSync(path.dirname(archivo), { recursive: true });

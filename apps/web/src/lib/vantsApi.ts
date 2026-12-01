@@ -1,3 +1,5 @@
+import type { NubeEntrada, NubeEvento, VozEstado, VozEvento } from "@banter/core";
+
 export const VANTS_INT_ORIGIN = "https://int.vants.cc";
 
 export interface DirectoItem {
@@ -89,6 +91,14 @@ export interface VantsDesktopBridge {
   checkForUpdates: () => Promise<{ supported: boolean; currentVersion?: string; latestVersion?: string | null; error?: string }>;
   installUpdate: () => Promise<{ ok: boolean }>;
   onUpdateStatus?: (listener: (payload: { state: string; version?: string; percent?: number; message?: string }) => void) => () => void;
+  // Voz «saca clip» y VANTS Clipper Cloud (clips.vants.cc)
+  vozEstado?: () => Promise<VozEstado>;
+  onVozEstado?: (listener: (e: VozEstado) => void) => () => void;
+  onVozEvento?: (listener: (e: VozEvento) => void) => () => void;
+  nubeSesion?: (token: string | null) => Promise<{ ok: boolean; conectado: boolean }>;
+  nubeSubir?: (o: { ruta: string; titulo?: string; youtube?: boolean; privacidad?: "public" | "unlisted" | "private"; publico?: boolean }) => Promise<{ ok: boolean; id?: string; video?: string; youtube?: string | null; error?: string }>;
+  nubeRegistro?: () => Promise<Record<string, NubeEntrada>>;
+  onNubeEvento?: (listener: (e: NubeEvento) => void) => () => void;
 }
 
 declare global {
@@ -350,5 +360,51 @@ export async function iniciarCheckout(token: string, plan: string, period?: "mo"
     return { ok: false, error: j.error || "http_" + res.status };
   } catch {
     return { ok: false, error: "red_no_disponible" };
+  }
+}
+
+// ── VANTS IA en el launcher ──────────────────────────────────────────────────
+export interface MensajeIA { rol: "user" | "model"; texto: string }
+
+/** Asistente IA de VANTS (int.vants.cc/ai/asistente): mismo cerebro que vants.cc, con el contexto del launcher. */
+export async function preguntarIA(token: string | null, mensaje: string, historial: MensajeIA[], ruta: string): Promise<{ ok: boolean; respuesta?: string; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/ai/asistente", {
+      method: "POST",
+      headers: { ...(token ? { Authorization: "Bearer " + token } : {}), "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        message: mensaje.slice(0, 1200),
+        currentPath: ruta.slice(0, 120),
+        history: historial.slice(-8).map((m) => ({ role: m.rol, text: m.texto.slice(0, 1500) })),
+      }),
+    });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; reply?: string; error?: string };
+    if (res.ok && j.ok && j.reply) return { ok: true, respuesta: j.reply };
+    return { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}
+
+/** Estado de la conexión con YouTube (canal, subidas de hoy y límite). */
+export async function estadoYoutube(token: string): Promise<{ conectado: boolean; canal: string | null; subidasHoy: number; limite: number } | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/youtube/estado", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; conectado?: boolean; canal?: { titulo?: string } | null; subidas_hoy?: number; limite_dia?: number };
+    if (!res.ok || !j.ok) return null;
+    return { conectado: !!j.conectado, canal: j.canal?.titulo || null, subidasHoy: j.subidas_hoy || 0, limite: j.limite_dia || 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** URL de consentimiento de Google para conectar el canal de YouTube. */
+export async function urlConectarYoutube(token: string): Promise<string | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/youtube/conectar", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string };
+    return res.ok && j.ok && j.url && /^https:\/\/accounts\.google\.com\//.test(j.url) ? j.url : null;
+  } catch {
+    return null;
   }
 }

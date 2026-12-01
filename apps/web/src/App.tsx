@@ -2677,7 +2677,7 @@ export function App() {
                       <section className="rank-me">
                         <div className="rank-me-head">
                           <IconUser size={16} />
-                          <span>TU ESTADÍSTICAS</span>
+                          <span>TUS ESTADÍSTICAS</span>
                         </div>
                         {yoRanking ? (
                           <>

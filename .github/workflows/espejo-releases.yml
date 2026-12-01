@@ -1,0 +1,86 @@
+name: Espejo de releases → feispla/Vants-Releases
+
+# Copia releases ya publicadas de este repo al repo público feispla/Vants-Releases
+# (de donde leen el auto-actualizador de VANTS PC y WinGet) sin recompilar nada.
+# Úsalo tras rotar RELEASES_GITHUB_TOKEN para recuperar las versiones que no se copiaron.
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Tags separados por comas (ej. v1.3.6,v1.3.7,v1.3.8). La más alta queda como «latest»."
+        required: true
+        default: "v1.3.6,v1.3.7,v1.3.8"
+      winget:
+        description: "Enviar también la versión más alta a microsoft/winget-pkgs (requiere WINGET_GITHUB_TOKEN)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: espejo-releases
+  cancel-in-progress: false
+
+jobs:
+  espejo:
+    runs-on: ubuntu-latest
+    outputs:
+      ultima: ${{ steps.copiar.outputs.ultima }}
+    steps:
+      - name: Comprobar el token público
+        env:
+          PUB_TOKEN: ${{ secrets.RELEASES_GITHUB_TOKEN || secrets.WINGET_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$PUB_TOKEN" ]; then
+            echo "::error::Falta el secret RELEASES_GITHUB_TOKEN (o WINGET_GITHUB_TOKEN)."; exit 1
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/feispla/Vants-Releases)
+          if [ "$code" != "200" ]; then
+            echo "::error::El token no puede leer feispla/Vants-Releases (HTTP $code). Rota RELEASES_GITHUB_TOKEN con un PAT válido (contents: write en ese repo)."; exit 1
+          fi
+
+      - name: Copiar releases
+        id: copiar
+        env:
+          SRC_TOKEN: ${{ github.token }}
+          PUB_TOKEN: ${{ secrets.RELEASES_GITHUB_TOKEN || secrets.WINGET_GITHUB_TOKEN }}
+          TAGS_IN: ${{ inputs.tags }}
+        run: |
+          set -euo pipefail
+          mapfile -t TAGS < <(echo "$TAGS_IN" | tr ', ' '\n\n' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV)
+          if [ "${#TAGS[@]}" -eq 0 ]; then echo "::error::Ningún tag válido en «$TAGS_IN»."; exit 1; fi
+          ultima="${TAGS[-1]}"
+          for t in "${TAGS[@]}"; do
+            echo "::group::$t"
+            rm -rf "dl/$t"; mkdir -p "dl/$t"
+            GH_TOKEN="$SRC_TOKEN" gh release download "$t" -R "$GITHUB_REPOSITORY" -D "dl/$t"
+            ls -la "dl/$t"
+            test -n "$(ls dl/$t/VANTS-Setup-*.exe 2>/dev/null)" || { echo "::error::$t no tiene VANTS-Setup-*.exe"; exit 1; }
+            ( cd "dl/$t" && tr -d '\r' < SHA256SUMS.txt | awk 'NF==2{print tolower($1)"  "$2}' | sha256sum -c --ignore-missing - )
+            latest=false; [ "$t" = "$ultima" ] && latest=true
+            if GH_TOKEN="$PUB_TOKEN" gh release view "$t" -R feispla/Vants-Releases >/dev/null 2>&1; then
+              GH_TOKEN="$PUB_TOKEN" gh release upload "$t" dl/"$t"/* -R feispla/Vants-Releases --clobber
+              GH_TOKEN="$PUB_TOKEN" gh release edit "$t" -R feispla/Vants-Releases --latest="$latest"
+            else
+              GH_TOKEN="$PUB_TOKEN" gh release create "$t" dl/"$t"/* -R feispla/Vants-Releases \
+                --title "VANTS PC $t" --notes "Instalador oficial público de VANTS PC $t para Windows." --latest="$latest"
+            fi
+            echo "::endgroup::"
+          done
+          echo "ultima=$ultima" >> "$GITHUB_OUTPUT"
+          echo "Copiadas: ${TAGS[*]} · latest: $ultima" >> "$GITHUB_STEP_SUMMARY"
+
+  winget:
+    needs: espejo
+    if: inputs.winget
+    runs-on: windows-latest
+    steps:
+      - name: Enviar a microsoft/winget-pkgs (VANTSGAMES.Banter)
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: VANTSGAMES.Banter
+          release-repository: feispla/Vants-Releases
+          release-tag: ${{ needs.espejo.outputs.ultima }}
+          token: ${{ secrets.WINGET_GITHUB_TOKEN }}
+          installers-regex: 'VANTS-Setup-.*\.exe$'

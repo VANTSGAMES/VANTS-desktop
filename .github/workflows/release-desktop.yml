@@ -254,6 +254,13 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:PUB_TOKEN)) {
             "public_enabled=false" >> $env:GITHUB_OUTPUT
           } else {
+            # Falla pronto y claro si el PAT está caducado/revocado (antes: "Bad credentials" en el espejo).
+            try {
+              Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:PUB_TOKEN"; "User-Agent" = "vants-pc-release" } "https://api.github.com/repos/feispla/Vants-Releases" | Out-Null
+            } catch {
+              Write-Host "::error::RELEASES_GITHUB_TOKEN/WINGET_GITHUB_TOKEN no es válido para feispla/Vants-Releases. La release ya está en este repo; rota el secret y ejecuta el workflow «Espejo de releases» con el tag ${{ steps.ver.outputs.tag }}."
+              exit 1
+            }
             "public_enabled=true" >> $env:GITHUB_OUTPUT
           }
           if ([string]::IsNullOrWhiteSpace($env:WINGET_TOKEN)) {

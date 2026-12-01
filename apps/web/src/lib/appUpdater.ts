@@ -17,7 +17,7 @@ export interface DetectedCortexClip {
   mtimeMs: number;
 }
 
-const GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/VANTSGAMES/banter/releases/latest";
+const GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/VANTSGAMES/VANTS-desktop/releases/latest";
 
 export function subscribeDesktopUpdates(cb: (status: UpdateStatusPayload) => void): () => void {
   if (typeof window !== "undefined" && window.banterDesktop?.onUpdateStatus) {
@@ -61,7 +61,7 @@ export async function checkPlatformUpdate(platform: BanterPlatform): Promise<Upd
       return {
         state: "up-to-date",
         version: (j.tag_name || "v1.0.0").replace(/^v/, ""),
-        downloadUrl: j.html_url || "https://github.com/VANTSGAMES/banter/releases/latest",
+        downloadUrl: j.html_url || "https://github.com/VANTSGAMES/VANTS-desktop/releases/latest",
       };
     }
   } catch {

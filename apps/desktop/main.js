@@ -14,6 +14,7 @@
 
 const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage } = require('electron');
 const { abrirVisorDirecto } = require('./visorDirecto');
+const { estadoAntiCheats } = require('./antiCheat');
 const puente = require('./clipperBridge');
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
@@ -380,32 +381,12 @@ function listUserProcesses() {
   });
 }
 
-function queryWindowsServiceRunning(serviceName) {
-  return new Promise((resolve) => {
-    if (process.platform !== 'win32') return resolve(false);
-    execFile('sc', ['query', serviceName], { timeout: 3000 }, (err, stdout) => {
-      if (err || !stdout) return resolve(false);
-      resolve(/STATE\s*:\s*4\s+RUNNING/i.test(String(stdout)));
-    });
-  });
-}
-
 async function runVantsShieldCheck() {
   const procs = await listUserProcesses();
   const procSet = new Set(procs);
-  const activeAntiCheats = [];
-  for (const ac of OFFICIAL_ANTICHEATS) {
-    let running = ac.procs.some((p) => procSet.has(p));
-    if (!running && process.platform === 'win32' && Array.isArray(ac.services)) {
-      for (const svc of ac.services) {
-        if (await queryWindowsServiceRunning(svc)) {
-          running = true;
-          break;
-        }
-      }
-    }
-    if (running) activeAntiCheats.push({ id: ac.id, name: ac.name });
-  }
+  // Estado detallado (activo / instalado y detenido / no instalado) por servicio y proceso
+  const antiCheats = await estadoAntiCheats(procSet);
+  const activeAntiCheats = antiCheats.filter((a) => a.estado === 'activo').map((a) => ({ id: a.id, name: a.name }));
   const flaggedTools = [];
   for (const proc of procs) {
     for (const rule of FLAGGED_TOOLS) {
@@ -442,6 +423,7 @@ async function runVantsShieldCheck() {
     platform: process.platform,
     processCount: procs.length,
     activeAntiCheats,
+    antiCheats,
     flaggedTools,
   };
 }

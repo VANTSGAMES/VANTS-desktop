@@ -25,6 +25,7 @@
       "shieldHeartbeat.js",
       "clipperBridge.js",
       "visorDirecto.js",
+      "antiCheat.js",
       ".ac-config.json",
       "package.json",
       "build/icon.png",

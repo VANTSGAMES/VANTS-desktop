@@ -3127,7 +3127,7 @@ export function App() {
               <>
                 <div className="section-head">
                   <div className="section-head-titles">
-                    <div className="eyebrow">INTEGRIDAD COMPETITIVA EN MODO USUARIO</div>
+                    <div className="eyebrow">INTEGRIDAD COMPETITIVA · CONSOLA PRIVADA</div>
                     <h1>CONSOLA DE VERIFICACIÓN VANTS SHIELD</h1>
                   </div>
                   <button type="button" className="btn primary" onClick={() => void runShield()} disabled={checkingShield}>
@@ -3160,7 +3160,7 @@ export function App() {
                         Inspección ligera de sesión compatible con Microsoft Store y Windows 10/11 sin requerir permisos
                         de administrador. Comparte tu código SHA-256 con el árbitro del torneo.
                       </p>
-                      {shieldReport && (
+                      {session && shieldReport && (
                         <button type="button" className="btn primary" onClick={() => void copyShieldProof()}>
                           <IconCopy size={15} />
                           <span>COPIAR COMPROBANTE ({shieldReport.code})</span>
@@ -3175,7 +3175,49 @@ export function App() {
                   </div>
                 </section>
 
-                {shieldReport && (
+                {!session && (
+                  <section className="pro-shield-privado">
+                    <IconShield size={26} />
+                    <div>
+                      <strong>CONSOLA PRIVADA</strong>
+                      <p className="card-meta">El detalle de anti-cheat, procesos auditados y tu firma de sesión solo se muestra con tu cuenta VANTS iniciada.</p>
+                    </div>
+                    <button type="button" className="btn primary sm" onClick={() => setTab("perfil")}>
+                      <span>INICIAR SESIÓN</span>
+                    </button>
+                  </section>
+                )}
+
+                {session && shieldReport?.antiCheats && (
+                  <section className="pro-ac-tabla" aria-label="Estado de los anti-cheat oficiales">
+                    <div className="pro-ac-cab">
+                      <h3 className="card-title">ANTI-CHEAT OFICIALES · ESTADO EN ESTE PC</h3>
+                      <span className="card-meta">Servicios y controladores de Windows consultados en tiempo real</span>
+                    </div>
+                    {shieldReport.antiCheats.map((ac) => (
+                      <div key={ac.id} className={`pro-ac-fila ${ac.estado}`}>
+                        <span className="pro-ac-punto" />
+                        <div className="pro-ac-nombre">
+                          <strong>{ac.name}</strong>
+                          <span>{ac.juegos.join(" · ")}</span>
+                        </div>
+                        <div className="pro-ac-servicios mono">
+                          {Object.entries(ac.servicios).map(([svc, st]) => (
+                            <span key={svc} className={`pro-ac-svc ${st}`}>{svc}: {st === "running" ? "en ejecución" : st === "stopped" ? "detenido" : st === "missing" ? "no instalado" : "—"}</span>
+                          ))}
+                        </div>
+                        <span className={`tag ${ac.estado === "activo" ? "ok" : ac.estado === "instalado" ? "gold" : ""}`}>
+                          {ac.estado === "activo" ? "✓ ACTIVO" : ac.estado === "instalado" ? "INSTALADO · DETENIDO" : ac.estado === "no_instalado" ? "NO INSTALADO" : "SIN DATOS"}
+                        </span>
+                      </div>
+                    ))}
+                    <p className="card-meta" style={{ marginTop: 8 }}>
+                      Vanguard y Javelin se cargan al iniciar Windows o el juego; FACEIT AC debe estar abierto antes de entrar a una partida de FACEIT.
+                    </p>
+                  </section>
+                )}
+
+                {session && shieldReport && (
                   <div className="grid-cards">
                     <article className="card">
                       <div className="card-accent-top" style={{ background: "var(--green)" }} />

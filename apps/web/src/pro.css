@@ -67,3 +67,19 @@
 .pro-plan-precio { margin: 10px 0 8px; font-family: var(--f-display); font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
 .pro-plan-botones { display: grid; gap: 8px; margin-top: auto; }
 .pro-plan-botones .plan-btn { width: 100%; justify-content: space-between; }
+
+/* ---------- VANTS Shield: consola privada y anti-cheat ---------- */
+.pro-shield-privado { display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px 18px; border-radius: 14px; border: 1px dashed var(--line-crimson); background: var(--carbon-1); color: #60a5fa; }
+.pro-shield-privado strong { color: var(--text); font-family: var(--f-display); letter-spacing: 0.06em; }
+.pro-shield-privado .btn { margin-left: auto; }
+.pro-ac-tabla { margin: 14px 0; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--carbon-1); }
+.pro-ac-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pro-ac-fila { display: grid; grid-template-columns: 14px 1.3fr 2fr auto; align-items: center; gap: 12px; padding: 10px 6px; border-top: 1px solid var(--line-soft); }
+.pro-ac-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-2); }
+.pro-ac-fila.activo .pro-ac-punto { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.pro-ac-fila.instalado .pro-ac-punto { background: var(--gold); }
+.pro-ac-nombre { display: grid; } .pro-ac-nombre span { font-size: 11.5px; color: var(--muted); }
+.pro-ac-servicios { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+.pro-ac-svc { padding: 2px 6px; border-radius: 6px; background: var(--carbon-3); color: var(--muted); }
+.pro-ac-svc.running { color: var(--green); background: var(--green-soft); }
+.pro-ac-svc.stopped { color: var(--gold); background: var(--gold-soft); }

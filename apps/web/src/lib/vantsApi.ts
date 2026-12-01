@@ -62,6 +62,7 @@ export interface ShieldReport {
   platform: string;
   processCount: number;
   activeAntiCheats: Array<{ id: string; name: string }>;
+  antiCheats?: Array<{ id: string; name: string; juegos: string[]; estado: "activo" | "instalado" | "no_instalado" | "desconocido"; servicios: Record<string, string>; proceso: boolean }>;
   flaggedTools: Array<{ label: string; process: string }>;
 }
 

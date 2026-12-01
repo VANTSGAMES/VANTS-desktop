@@ -5,10 +5,11 @@ const crypto = require('node:crypto');
 const os = require('node:os');
 
 const OFFICIAL_ANTICHEATS = [
-  { id: 'vanguard', name: 'Riot Vanguard', procs: ['vgtray.exe', 'vgc.exe'], services: ['vgc', 'vgk'] },
-  { id: 'faceit', name: 'FACEIT Anti-Cheat', procs: ['faceitclient.exe', 'faceitservice.exe'], services: ['FACEITService', 'faceit'] },
-  { id: 'eac', name: 'Easy Anti-Cheat', procs: ['easyanticheat.exe', 'easyanticheat_eos.exe'], services: ['EasyAntiCheat', 'EasyAntiCheat_EOS'] },
-  { id: 'battleye', name: 'BattlEye', procs: ['beservice.exe'], services: ['BEService'] },
+  { id: 'vanguard', name: 'Riot Vanguard', juegos: ['VALORANT', 'League of Legends'], procs: ['vgtray.exe', 'vgc.exe'], services: ['vgc', 'vgk'] },
+  { id: 'faceit', name: 'FACEIT Anti-Cheat', juegos: ['CS2 (FACEIT)'], procs: ['faceitclient.exe', 'faceitservice.exe', 'faceit.exe'], services: ['FACEIT', 'FACEITService', 'faceit'] },
+  { id: 'eac', name: 'Easy Anti-Cheat', juegos: ['Fortnite'], procs: ['easyanticheat.exe', 'easyanticheat_eos.exe'], services: ['EasyAntiCheat', 'EasyAntiCheat_EOS'] },
+  { id: 'battleye', name: 'BattlEye', juegos: ['Fortnite', 'PUBG'], procs: ['beservice.exe'], services: ['BEService'] },
+  { id: 'eaac', name: 'EA Javelin Anticheat', juegos: ['EA SPORTS FC 27'], procs: ['eaanticheat.gameservice.exe'], services: ['EAAntiCheatService'] },
 ];
 
 const FLAGGED_TOOLS = [

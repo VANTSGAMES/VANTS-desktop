@@ -464,7 +464,24 @@ ipcMain.handle('vants:shield-stop-heartbeat', () => {
 // ── IPC: VANTS Clipper integrado dentro del Launcher (Instant Replay F8 · Medal · SoundCloud) ─
 let clipperChild = null;
 
+/** Clipper incluido dentro de VANTS PC (resources/clipper). En desarrollo, apps/desktop/clipper. */
+function clipperIncluidoPath() {
+  const base = app.isPackaged ? path.join(process.resourcesPath, 'clipper') : path.join(__dirname, 'clipper');
+  const p = path.join(base, 'VANTS-Clipper.exe');
+  try { return fs.existsSync(p) ? p : null; } catch { return null; }
+}
+
+function clipperIncluidoVersion() {
+  try {
+    const base = app.isPackaged ? path.join(process.resourcesPath, 'clipper') : path.join(__dirname, 'clipper');
+    return JSON.parse(fs.readFileSync(path.join(base, 'clipper-version.json'), 'utf8')).version || null;
+  } catch { return null; }
+}
+
+/** Primero el Clipper incluido; si no, una instalación suelta antigua. */
 function findClipperExe() {
+  const incluido = clipperIncluidoPath();
+  if (incluido) return incluido;
   const localApp = process.env.LOCALAPPDATA || '';
   const candidates = [
     path.join(localApp, 'VANTSGAMES', 'VANTS-Clipper', 'VANTS-Clipper.exe'),
@@ -476,6 +493,18 @@ function findClipperExe() {
     } catch { /* ignorar */ }
   }
   return null;
+}
+
+/** Argumentos de arranque; el Clipper incluido no usa su propio actualizador (lo actualiza VANTS PC). */
+function argsClipper(mode, exePath) {
+  const porModo = {
+    'instant-replay': ['--instant-replay'],
+    valorant: ['--launch-valorant', '--instant-replay'],
+    chequeo: ['--chequeo'],
+    open: [],
+  };
+  const args = porModo[String(mode || 'instant-replay')] || ['--instant-replay'];
+  return exePath && exePath === clipperIncluidoPath() ? [...args, '--no-auto-update'] : args;
 }
 
 async function checkMedalApiLocal() {
@@ -503,7 +532,8 @@ ipcMain.handle('vants:clipper-status', async () => {
   // Vivo si lo lanzó el Launcher o si el propio Clipper late en el puente (abierto por su cuenta).
   const running = clipperHijoVivo() || estadoPuente.conectado;
   const medalLocalActive = await checkMedalApiLocal();
-  return { installed: Boolean(exePath), exePath, running, medalLocalActive, puente: estadoPuente, prefs: puente.leerPrefs(prefsClipperPath()) };
+  const incluido = Boolean(exePath && exePath === clipperIncluidoPath());
+  return { installed: Boolean(exePath), incluido, versionIncluida: incluido ? clipperIncluidoVersion() : null, exePath, running, medalLocalActive, puente: estadoPuente, prefs: puente.leerPrefs(prefsClipperPath()) };
 });
 
 function prefsClipperPath() {
@@ -527,13 +557,7 @@ ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
   if (clipperHijoVivo() || puente.resumen(puente.leerEstado()).conectado) {
     return { ok: true, mode: String(mode || 'instant-replay'), yaEnMarcha: true };
   }
-  const argsByMode = {
-    'instant-replay': ['--instant-replay'],
-    valorant: ['--launch-valorant', '--instant-replay'],
-    chequeo: ['--chequeo'],
-    open: [],
-  };
-  const args = argsByMode[String(mode || 'instant-replay')] || ['--instant-replay'];
+  const args = argsClipper(mode, exePath);
   try {
     const { spawn } = require('node:child_process');
     clipperChild = spawn(exePath, args, {
@@ -562,6 +586,9 @@ ipcMain.handle('vants:clipper-stop', () => {
 });
 
 ipcMain.handle('vants:clipper-install', async () => {
+  // VANTS PC ya trae el Clipper: no hay nada que descargar.
+  const incluido = clipperIncluidoPath();
+  if (incluido) return { ok: true, exePath: incluido, version: clipperIncluidoVersion(), incluido: true };
   try {
     const relRes = await fetch('https://api.github.com/repos/feispla/Vants-Releases/releases?per_page=20', {
       headers: { 'User-Agent': 'VANTS-Launcher', Accept: 'application/vnd.github+json' },
@@ -635,11 +662,10 @@ function iniciarIntegracionClipper() {
   // Arranque conjunto: VANTS PC abre el Clipper si el usuario lo eligió.
   if (prefs.autoIniciar && findClipperExe() && !puente.resumen(puente.leerEstado()).conectado) {
     setTimeout(() => {
-      const argsByMode = { 'instant-replay': ['--instant-replay'], valorant: ['--launch-valorant', '--instant-replay'], open: [] };
       try {
         const { spawn } = require('node:child_process');
         const exePath = findClipperExe();
-        clipperChild = spawn(exePath, argsByMode[prefs.modo] || ['--instant-replay'], { cwd: path.dirname(exePath), detached: true, stdio: 'ignore' });
+        clipperChild = spawn(exePath, argsClipper(prefs.modo, exePath), { cwd: path.dirname(exePath), detached: true, stdio: 'ignore' });
         clipperChild.unref();
       } catch { /* el panel mostrará que no está en marcha */ }
     }, 3000);

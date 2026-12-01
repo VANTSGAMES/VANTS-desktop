@@ -13,3 +13,6 @@ apps/desktop/release/
 !apps/desktop/build/*
 
 apps/desktop/.ac-config.json
+
+# VANTS Clipper incluido: lo descarga y verifica el workflow de release
+apps/desktop/clipper/

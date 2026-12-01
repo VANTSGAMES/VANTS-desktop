@@ -47,6 +47,35 @@ jobs:
           npm run build:web
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Integrar VANTS Clipper (incluido en el instalador)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # VANTS PC lleva el Clipper dentro: se descarga el VANTS-Clipper.exe de la última
+          # release clipper-v* de feispla/Vants-Releases, se verifica su SHA-256 y se empaqueta
+          # como recurso (resources\clipper\VANTS-Clipper.exe). Sin él, la release falla.
+          $headers = @{ "User-Agent" = "vants-pc-release"; "Accept" = "application/vnd.github+json" }
+          $rels = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/feispla/Vants-Releases/releases?per_page=30"
+          $rel = $rels | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like "clipper-v*" -and ($_.assets | Where-Object { $_.name -eq "VANTS-Clipper.exe" }) } | Select-Object -First 1
+          if (-not $rel) { throw "No hay ninguna release clipper-v* con VANTS-Clipper.exe. Publica primero el Clipper (rama claude/puente-vants-pc)." }
+          $exeAsset = $rel.assets | Where-Object { $_.name -eq "VANTS-Clipper.exe" } | Select-Object -First 1
+          $shaAsset = $rel.assets | Where-Object { $_.name -eq "CLIPPER-SHA256SUMS.txt" } | Select-Object -First 1
+          if (-not $shaAsset) { throw "Falta CLIPPER-SHA256SUMS.txt en $($rel.tag_name)" }
+          $dir = "apps/desktop/clipper"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Headers $headers -Uri $exeAsset.browser_download_url -OutFile "$dir/VANTS-Clipper.exe"
+          Invoke-WebRequest -Headers $headers -Uri $shaAsset.browser_download_url -OutFile "$dir/CLIPPER-SHA256SUMS.txt"
+          $linea = Get-Content "$dir/CLIPPER-SHA256SUMS.txt" | Where-Object { $_ -match "VANTS-Clipper\.exe\s*$" } | Select-Object -First 1
+          if (-not $linea) { throw "CLIPPER-SHA256SUMS.txt no incluye VANTS-Clipper.exe" }
+          $esperado = ($linea.Trim() -split "\s+")[0].ToUpper()
+          $real = (Get-FileHash "$dir/VANTS-Clipper.exe" -Algorithm SHA256).Hash.ToUpper()
+          if ($esperado -ne $real) { throw "SHA-256 de VANTS-Clipper.exe no coincide ($real vs $esperado)" }
+          & "$dir/VANTS-Clipper.exe" --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "VANTS-Clipper.exe --help devolvió $LASTEXITCODE" }
+          @{ tag = $rel.tag_name; version = $rel.tag_name -replace "^clipper-v", ""; sha256 = $real } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$dir/clipper-version.json"
+          Write-Host "OK: VANTS Clipper $($rel.tag_name) integrado ($real)"
+
       - name: Generar instalador Windows NSIS (VANTS-Setup.exe)
         shell: pwsh
         env:
@@ -107,6 +136,11 @@ jobs:
                   process.exit(1);
                 }
               }
+            }
+            const clipper = path.resolve("apps/desktop/release/win-unpacked/resources/clipper/VANTS-Clipper.exe");
+            if (!fs.existsSync(clipper) || fs.statSync(clipper).size < 1024 * 1024) {
+              console.error("ERROR: VANTS Clipper no está incluido en resources/clipper");
+              process.exit(1);
             }
             for (const req of required) {
               if (!entries.has(req)) {

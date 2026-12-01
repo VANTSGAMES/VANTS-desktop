@@ -19,7 +19,7 @@ declare global {
         clips: Array<{ name: string; game: string; path: string; sizeMb: number; mtimeMs: number }>;
       }>;
       clipperStatus?: () => Promise<{
-        installed: boolean; exePath: string | null; running: boolean; medalLocalActive: boolean;
+        installed: boolean; incluido?: boolean; versionIncluida?: string | null; exePath: string | null; running: boolean; medalLocalActive: boolean;
         puente?: { conectado: boolean; version: string | null; instantReplay: { activo: boolean; hotkey: string | null; duracionSeg: number | null }; ultimoClip: { nombre: string; ruta: string; fecha: number } | null };
         prefs?: ClipperPrefs;
       }>;

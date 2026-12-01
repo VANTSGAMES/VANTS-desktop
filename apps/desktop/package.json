@@ -33,6 +33,13 @@
         "filter": ["**/*"]
       }
     ],
+    "extraResources": [
+      {
+        "from": "clipper",
+        "to": "clipper",
+        "filter": ["VANTS-Clipper.exe", "clipper-version.json"]
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": [

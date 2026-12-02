@@ -73,6 +73,11 @@ export function VantsClipperPanel({ onToast }: { onToast: (msg: string) => void 
   const detener = () => run(async () => { await desktop.clipperStop!(); onToast("VANTS Clipper detenido."); });
   const cambiarPref = async (c: Partial<ClipperPrefs>) => { if (desktop.clipperPrefs) setPrefs(await desktop.clipperPrefs(c)); };
 
+  const verClip = async (ruta: string) => {
+    const r = await desktop.openClipFile?.(ruta);
+    if (r && !r.ok) onToast(r.error === "ruta_no_permitida" ? "Ese clip ya no existe o está fuera de las carpetas de VANTS." : `Windows no pudo abrir el clip (${r.error}). Instala un reproductor de vídeo o ábrelo desde «Carpeta».`);
+  };
+
   const p = status?.puente;
   const hotkey = p?.instantReplay.hotkey || "F8";
 
@@ -125,7 +130,7 @@ export function VantsClipperPanel({ onToast }: { onToast: (msg: string) => void 
               <span style={chip(c.tipo === "instant-replay")}>{TIPO[c.tipo]}</span>
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#e4e4e7" }}>{c.nombre}</span>
               <span style={{ color: "#71717a" }}>{mb(c.bytes)} · {hace(c.fecha)}</span>
-              <button type="button" onClick={() => void desktop.openClipFile?.(c.ruta)} style={btn("transparent", "#e4e4e7", "1px solid #3f3f46")}>Ver</button>
+              <button type="button" onClick={() => void verClip(c.ruta)} style={btn("transparent", "#e4e4e7", "1px solid #3f3f46")}>Ver</button>
               <button type="button" onClick={() => void desktop.revealClipFolder?.(c.ruta)} style={btn("transparent", "#a1a1aa", "1px solid #3f3f46")}>Carpeta</button>
             </div>
           ))}

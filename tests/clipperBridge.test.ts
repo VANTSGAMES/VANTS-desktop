@@ -77,6 +77,16 @@ test("lista los clips del Clipper (Instant Replay, 9:16 y montajes) dentro de su
   assert.ok(!clips.some((c: any) => c.nombre === "ajeno.mp4"), "no expone archivos fuera de la instalación del Clipper");
 });
 
+test("no lista vídeos a medias (.tmp_ de FFmpeg) ni archivos vacíos", () => {
+  const { base, env } = tmp();
+  const dir = path.join(base, "VANTSGAMES", "VANTS-Clipper", "clips_verticales");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "listo_9x16.mp4"), "x");
+  fs.writeFileSync(path.join(dir, ".tmp_escribiendo_9x16.mp4"), "x");
+  fs.writeFileSync(path.join(dir, "vacio.mp4"), "");
+  assert.deepEqual(puente.listarClipsClipper(null, env).map((c: any) => c.nombre), ["listo_9x16.mp4"]);
+});
+
 test("preferencias: valores por defecto y solo campos válidos", () => {
   const { base } = tmp();
   const f = path.join(base, "prefs.json");

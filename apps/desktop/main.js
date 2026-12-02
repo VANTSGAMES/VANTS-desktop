@@ -687,6 +687,8 @@ ipcMain.handle('vants:clipper-launch', async (_evt, mode) => {
       cwd: path.dirname(exePath),
       detached: true,
       stdio: 'ignore',
+      // Sin ventana de consola: el Clipper trabaja en segundo plano (el jugador no ve ventanas negras).
+      windowsHide: true,
     });
     clipperChild.unref();
     return { ok: true, mode: String(mode || 'instant-replay'), pid: clipperChild.pid || null };
@@ -792,7 +794,7 @@ function iniciarIntegracionClipper() {
       try {
         const { spawn } = require('node:child_process');
         const exePath = findClipperExe();
-        clipperChild = spawn(exePath, argsClipper(prefs.modo, exePath), { cwd: path.dirname(exePath), detached: true, stdio: 'ignore' });
+        clipperChild = spawn(exePath, argsClipper(prefs.modo, exePath), { cwd: path.dirname(exePath), detached: true, stdio: 'ignore', windowsHide: true });
         clipperChild.unref();
       } catch { /* el panel mostrará que no está en marcha */ }
     }, 3000);

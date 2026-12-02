@@ -117,11 +117,13 @@ function listarClipsClipper(estado, env = process.env, limite = 40) {
     try { entradas = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
     const tipo = /instant_replay/.test(dir) ? 'instant-replay' : /verticales/.test(dir) ? 'vertical' : /editados/.test(dir) ? 'montaje' : 'clipper';
     for (const e of entradas) {
-      if (!e.isFile() || !VIDEO.test(e.name)) continue;
+      // Los ".tmp_*" son vídeos que FFmpeg aún está escribiendo: no se listan (no se podrían ver).
+      if (!e.isFile() || !VIDEO.test(e.name) || e.name.startsWith('.')) continue;
       const ruta = path.join(dir, e.name);
       if (!path.resolve(ruta).startsWith(raiz + path.sep)) continue;
       try {
         const st = fs.statSync(ruta);
+        if (st.size === 0) continue;
         clips.push({ nombre: e.name, ruta, bytes: st.size, fecha: st.mtimeMs, tipo, origen: 'clipper' });
       } catch { /* borrado mientras se leía */ }
     }

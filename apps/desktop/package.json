@@ -7,7 +7,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "node build-win.cjs"
+    "dist:win": "node build-win.cjs",
+    "dist:msix": "node build-win.cjs --msix"
   },
   "build": {
     "appId": "cc.vants.desktop",
@@ -81,6 +82,15 @@
       "shortcutName": "VANTS",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
+    },
+    "appx": {
+      "identityName": "VANTSGAMES.VANTS",
+      "applicationId": "VANTS",
+      "displayName": "VANTS",
+      "publisher": "CN=BACD9915-1134-468C-9829-00EFF89DF3B0",
+      "publisherDisplayName": "shopsd",
+      "backgroundColor": "#08080A",
+      "artifactName": "VANTS-Store-${version}.appx"
     },
     "publish": [
       {

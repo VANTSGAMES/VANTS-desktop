@@ -8,7 +8,9 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
-const args = ['electron-builder', '--win', 'nsis', '--x64', '--publish', 'never'];
+const isMsix = process.argv.includes('--msix') || process.argv.includes('--appx');
+const target = isMsix ? 'appx' : 'nsis';
+const args = ['electron-builder', '--win', target, '--x64', '--publish', 'never'];
 
 const tenantId = (process.env.AZURE_TENANT_ID || '').trim();
 const clientId = (process.env.AZURE_CLIENT_ID || '').trim();

@@ -553,7 +553,15 @@ export function App() {
   const [tab, setTab] = useState<TabId>("inicio");
   const [heroIdx, setHeroIdx] = useState(0);
   const [maximized, setMaximized] = useState(false);
-  const [appVersion, setAppVersion] = useState("1.2.6");
+  const [appVersion, setAppVersion] = useState("1.4.1");
+  const [launcherCfg, setLauncherCfg] = useState<{
+    minimizeToTray: boolean;
+    startWithWindows: boolean;
+    protocolRegistered: boolean;
+    lastKnownGoodVersion: string | null;
+    launches: number;
+  } | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -863,6 +871,18 @@ export function App() {
       desktop
         .getAppVersion()
         .then((r) => setAppVersion(r.version))
+        .catch(() => {});
+      desktop
+        .launcherState?.()
+        .then((st) =>
+          setLauncherCfg({
+            minimizeToTray: Boolean(st.minimizeToTray),
+            startWithWindows: Boolean(st.startWithWindows),
+            protocolRegistered: Boolean(st.protocolRegistered),
+            lastKnownGoodVersion: st.lastKnownGoodVersion || null,
+            launches: Number(st.launches || 0),
+          }),
+        )
         .catch(() => {});
       desktop
         .isMaximized()
@@ -3142,6 +3162,142 @@ export function App() {
                     );
                   })}
                 </div>
+
+                {isPc && desktop && (
+                  <section className="panel" style={{ marginTop: 22 }}>
+                    <div className="panel-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <IconGear size={16} />
+                        <strong>AJUSTES DE VANTS PC</strong>
+                        <span className="tag">v{appVersion}</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span className="tag" style={{ color: launcherCfg?.protocolRegistered ? "var(--green)" : "var(--muted)" }}>
+                          {launcherCfg?.protocolRegistered ? "PROTOCOLO vants:// ACTIVO" : "PROTOCOLO vants:// LISTO"}
+                        </span>
+                        {launcherCfg?.lastKnownGoodVersion && (
+                          <span className="tag">ESTABLE: v{launcherCfg.lastKnownGoodVersion}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12, marginTop: 12 }}>
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 12,
+                          padding: "12px 14px",
+                          borderRadius: 10,
+                          border: "1px solid rgba(255,255,255,0.08)",
+                          background: "rgba(255,255,255,0.02)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 13 }}>Minimizar a la bandeja al cerrar</div>
+                          <div className="card-meta" style={{ fontSize: 11.5, marginTop: 2 }}>
+                            Mantiene activos VANTS Shield y VANTS Clipper en segundo plano.
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={launcherCfg ? launcherCfg.minimizeToTray : true}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setLauncherCfg((prev) => (prev ? { ...prev, minimizeToTray: val } : { minimizeToTray: val, startWithWindows: false, protocolRegistered: false, lastKnownGoodVersion: appVersion, launches: 1 }));
+                            void desktop.launcherState?.({ minimizeToTray: val }).then((st) => {
+                              setLauncherCfg({
+                                minimizeToTray: Boolean(st.minimizeToTray),
+                                startWithWindows: Boolean(st.startWithWindows),
+                                protocolRegistered: Boolean(st.protocolRegistered),
+                                lastKnownGoodVersion: st.lastKnownGoodVersion || null,
+                                launches: Number(st.launches || 0),
+                              });
+                              showToast(val ? "VANTS PC se minimizará a la bandeja al cerrar." : "Cerrar la ventana cerrará VANTS PC por completo.");
+                            });
+                          }}
+                        />
+                      </label>
+
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 12,
+                          padding: "12px 14px",
+                          borderRadius: 10,
+                          border: "1px solid rgba(255,255,255,0.08)",
+                          background: "rgba(255,255,255,0.02)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 13 }}>Iniciar con Windows</div>
+                          <div className="card-meta" style={{ fontSize: 11.5, marginTop: 2 }}>
+                            Arranca en silencio en la bandeja del sistema al encender el PC.
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(launcherCfg?.startWithWindows)}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setLauncherCfg((prev) => (prev ? { ...prev, startWithWindows: val } : { minimizeToTray: true, startWithWindows: val, protocolRegistered: false, lastKnownGoodVersion: appVersion, launches: 1 }));
+                            void desktop.launcherState?.({ startWithWindows: val }).then((st) => {
+                              setLauncherCfg({
+                                minimizeToTray: Boolean(st.minimizeToTray),
+                                startWithWindows: Boolean(st.startWithWindows),
+                                protocolRegistered: Boolean(st.protocolRegistered),
+                                lastKnownGoodVersion: st.lastKnownGoodVersion || null,
+                                launches: Number(st.launches || 0),
+                              });
+                              showToast(val ? "Inicio automático con Windows activado." : "Inicio automático con Windows desactivado.");
+                            });
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          disabled={checkingUpdates}
+                          onClick={() => {
+                            setCheckingUpdates(true);
+                            void desktop
+                              .checkForUpdates()
+                              .then((res) => {
+                                if (!res.supported) showToast("Las actualizaciones automáticas solo corren en el instalador oficial.");
+                                else if (res.error) showToast(`Error al buscar actualizaciones: ${res.error}`);
+                                else if (res.latestVersion && res.latestVersion !== appVersion) showToast(`Actualización v${res.latestVersion} disponible.`);
+                                else showToast(`VANTS PC v${appVersion} está al día.`);
+                              })
+                              .finally(() => setCheckingUpdates(false));
+                          }}
+                        >
+                          <IconRefresh size={13} />
+                          <span>{checkingUpdates ? "BUSCANDO…" : "BUSCAR ACTUALIZACIONES"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          onClick={() => void desktop.quitApp?.()}
+                        >
+                          <IconLogout size={13} />
+                          <span>SALIR POR COMPLETO</span>
+                        </button>
+                      </div>
+                      <span className="card-meta" style={{ fontSize: 11 }}>
+                        Instancia única · ID cc.vants.desktop{launcherCfg?.launches ? ` · ${launcherCfg.launches} inicios` : ""}
+                      </span>
+                    </div>
+                  </section>
+                )}
               </>
             )}
 

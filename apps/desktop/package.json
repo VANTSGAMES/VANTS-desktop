@@ -1,6 +1,6 @@
 {
   "name": "@banter/desktop",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Launcher oficial de escritorio PC Windows de VANTS GAMES (torneos, VANTS Shield, VANTS Clipper y comunidad).",
   "author": "VANTS GAMES <contacto@vants.cc>",
@@ -13,7 +13,7 @@
     "appId": "cc.vants.desktop",
     "productName": "VANTS",
     "executableName": "VANTS",
-    "electronVersion": "45.5.0",
+    "electronVersion": "45.6.1",
     "npmRebuild": false,
     "copyright": "Copyright © 2026 VANTS GAMES",
     "directories": {
@@ -74,6 +74,7 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "VANTS",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
@@ -93,7 +94,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "45.5.0",
+    "electron": "45.6.1",
     "electron-builder": "^26.18.0"
   }
 }

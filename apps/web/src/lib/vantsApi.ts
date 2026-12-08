@@ -90,6 +90,19 @@ export interface VantsDesktopBridge {
   getAppVersion: () => Promise<{ version: string; packaged: boolean }>;
   checkForUpdates: () => Promise<{ supported: boolean; currentVersion?: string; latestVersion?: string | null; error?: string }>;
   installUpdate: () => Promise<{ ok: boolean }>;
+  launcherState?: (cambios?: { minimizeToTray?: boolean; startWithWindows?: boolean }) => Promise<{
+    schemaVersion: number;
+    currentVersion: string | null;
+    lastKnownGoodVersion: string | null;
+    lastSuccessfulLaunchAt: number | null;
+    launches: number;
+    minimizeToTray: boolean;
+    startWithWindows: boolean;
+    protocolRegistered: boolean;
+    appId: string;
+  }>;
+  quitApp?: () => Promise<{ ok: boolean }>;
+  onDeepLink?: (listener: (action: { kind: string; tab?: string; gameId?: string; plataforma?: string; canal?: string; orden?: string }) => void) => () => void;
   onUpdateStatus?: (listener: (payload: { state: string; version?: string; percent?: number; message?: string }) => void) => () => void;
   // Voz «saca clip» y VANTS Clipper Cloud (clips.vants.cc)
   vozEstado?: () => Promise<VozEstado>;

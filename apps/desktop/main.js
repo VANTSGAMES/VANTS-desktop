@@ -12,12 +12,18 @@
  *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
 
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage, Tray, Menu } = require('electron');
 const { abrirVisorDirecto } = require('./visorDirecto');
 const { estadoAntiCheats } = require('./antiCheat');
 const puente = require('./clipperBridge');
 const { crearVoz } = require('./vozClip');
 const nube = require('./nubeClips');
+const {
+  leerEstadoLauncher,
+  guardarEstadoLauncher,
+  registrarArranqueExitoso,
+  extractDeepLinkFromArgv,
+} = require('./launcherCore');
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -66,6 +72,147 @@ const GAME_URIS = {
 };
 
 let mainWindow = null;
+let tray = null;
+let isQuitting = false;
+let pendingDeepLink = extractDeepLinkFromArgv(process.argv);
+
+if (process.platform === 'win32') {
+  try {
+    app.setAppUserModelId('cc.vants.desktop');
+  } catch { /* ignorar */ }
+}
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+
+function launcherStatePath() {
+  return path.join(app.getPath('userData'), 'launcher-state.json');
+}
+
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
+  mainWindow.focus();
+}
+
+function handleDeepLinkAction(action) {
+  if (!action || typeof action !== 'object') return;
+  focusMainWindow();
+  if (action.kind === 'game' && action.gameId && GAME_URIS[action.gameId]) {
+    shell.openExternal(GAME_URIS[action.gameId]).catch(() => {});
+    return;
+  }
+  if (action.kind === 'directo' && action.plataforma && action.canal) {
+    abrirVisorDirecto({
+      BrowserWindow,
+      WebContentsView,
+      parent: mainWindow,
+      plataforma: action.plataforma,
+      canal: action.canal,
+      nombre: action.canal,
+      icono: path.join(__dirname, 'build', 'icon.png'),
+    });
+    return;
+  }
+  if (action.kind === 'clipper' && action.orden === 'guardar_replay') {
+    if (puente.resumen(puente.leerEstado()).conectado) {
+      try { puente.enviarOrden('guardar_replay'); } catch { /* ignorar */ }
+    }
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('vants:deep-link', action);
+  }
+}
+
+function syncLoginItem(startWithWindows) {
+  if (process.platform !== 'win32' && process.platform !== 'darwin') return;
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(startWithWindows),
+      args: startWithWindows ? ['--hidden'] : [],
+    });
+  } catch { /* ignorar en dev */ }
+}
+
+function refreshTrayMenu() {
+  if (!tray || tray.isDestroyed()) return;
+  const st = leerEstadoLauncher(launcherStatePath());
+  const clipperConectado = puente.resumen(puente.leerEstado()).conectado;
+  const menu = Menu.buildFromTemplate([
+    { label: `VANTS PC v${app.getVersion()}`, enabled: false },
+    { type: 'separator' },
+    { label: 'Abrir VANTS', click: () => focusMainWindow() },
+    { label: 'VANTS Shield', click: () => handleDeepLinkAction({ kind: 'tab', tab: 'shield' }) },
+    { label: 'Clips PC', click: () => handleDeepLinkAction({ kind: 'tab', tab: 'clips' }) },
+    {
+      label: clipperConectado ? 'Guardar Instant Replay' : 'Instant Replay (Clipper apagado)',
+      enabled: clipperConectado,
+      click: () => handleDeepLinkAction({ kind: 'clipper', orden: 'guardar_replay' }),
+    },
+    { type: 'separator' },
+    {
+      label: 'Minimizar a la bandeja al cerrar',
+      type: 'checkbox',
+      checked: Boolean(st.minimizeToTray),
+      click: (item) => {
+        guardarEstadoLauncher(launcherStatePath(), { minimizeToTray: Boolean(item.checked) });
+        refreshTrayMenu();
+      },
+    },
+    {
+      label: 'Iniciar con Windows',
+      type: 'checkbox',
+      checked: Boolean(st.startWithWindows),
+      click: (item) => {
+        const val = Boolean(item.checked);
+        guardarEstadoLauncher(launcherStatePath(), { startWithWindows: val });
+        syncLoginItem(val);
+        refreshTrayMenu();
+      },
+    },
+    {
+      label: 'Buscar actualizaciones',
+      click: () => {
+        focusMainWindow();
+        if (autoUpdater && app.isPackaged) autoUpdater.checkForUpdates().catch(() => {});
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Salir de VANTS',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function createTray() {
+  if (tray && !tray.isDestroyed()) return tray;
+  try {
+    const iconPath = path.join(__dirname, 'build', 'icon.png');
+    const img = nativeImage.createFromPath(iconPath);
+    const trayImg = !img.isEmpty() ? img.resize({ width: 16, height: 16 }) : img;
+    tray = new Tray(trayImg);
+    tray.setToolTip(`VANTS PC v${app.getVersion()}`);
+    tray.on('click', () => focusMainWindow());
+    tray.on('double-click', () => focusMainWindow());
+    tray.on('right-click', () => refreshTrayMenu());
+    refreshTrayMenu();
+  } catch {
+    tray = null;
+  }
+  return tray;
+}
 
 function emitUpdateStatus(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -193,11 +340,13 @@ function scanCortexClipsLocal() {
 }
 
 function createMainWindow() {
+  const startHidden = process.argv.includes('--hidden');
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 860,
     minWidth: 960,
     minHeight: 640,
+    show: false,
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: '#08080A',
@@ -209,6 +358,23 @@ function createMainWindow() {
       nodeIntegration: false,
       sandbox: true,
     },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    if (!startHidden && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+    }
+    try {
+      registrarArranqueExitoso(launcherStatePath(), app.getVersion());
+    } catch { /* ignorar */ }
+  });
+
+  mainWindow.webContents.once('did-finish-load', () => {
+    if (pendingDeepLink && pendingDeepLink.action) {
+      const act = pendingDeepLink.action;
+      pendingDeepLink = null;
+      handleDeepLinkAction(act);
+    }
   });
 
   // Cargar 100% la app local empaquetada (independiente de la web vants.cc)
@@ -238,6 +404,13 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && tray && !tray.isDestroyed() && leerEstadoLauncher(launcherStatePath()).minimizeToTray) {
+      event.preventDefault();
+      mainWindow?.hide();
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -257,6 +430,27 @@ ipcMain.handle('vants:win-toggle-maximize', () => {
 ipcMain.handle('vants:win-close', () => {
   mainWindow?.close();
   return { ok: true };
+});
+ipcMain.handle('vants:quit-app', () => {
+  isQuitting = true;
+  app.quit();
+  return { ok: true };
+});
+ipcMain.handle('vants:launcher-state', (_evt, cambios) => {
+  const ruta = launcherStatePath();
+  let st;
+  if (cambios && typeof cambios === 'object') {
+    st = guardarEstadoLauncher(ruta, cambios);
+    if (typeof cambios.startWithWindows === 'boolean') syncLoginItem(st.startWithWindows);
+    refreshTrayMenu();
+  } else {
+    st = leerEstadoLauncher(ruta);
+  }
+  let protocolRegistered = false;
+  try {
+    protocolRegistered = app.isDefaultProtocolClient('vants');
+  } catch { /* ignorar */ }
+  return { ...st, protocolRegistered, appId: 'cc.vants.desktop' };
 });
 ipcMain.handle('vants:win-is-maximized', () => ({
   maximized: Boolean(mainWindow?.isMaximized()),
@@ -801,7 +995,14 @@ function iniciarIntegracionClipper() {
   }
 }
 
+app.on('second-instance', (_event, argv) => {
+  focusMainWindow();
+  const dl = extractDeepLinkFromArgv(argv);
+  if (dl && dl.action) handleDeepLinkAction(dl.action);
+});
+
 app.on('before-quit', () => {
+  isQuitting = true;
   if (dejarDeVigilarClipper) dejarDeVigilarClipper();
   if (voz) voz.detener();
   if (puente.leerPrefs(prefsClipperPath()).detenerAlSalir && puente.resumen(puente.leerEstado()).conectado) {
@@ -809,20 +1010,31 @@ app.on('before-quit', () => {
   }
 });
 
-app.whenReady().then(() => {
-  createMainWindow();
-  setupAutoUpdater();
-  iniciarIntegracionClipper();
-  if (puente.leerPrefs(prefsClipperPath()).vozActiva) setTimeout(() => aplicarVoz(true), 2500);
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow();
+if (gotSingleInstanceLock) {
+  app.whenReady().then(() => {
+    if (app.isPackaged) {
+      try { app.setAsDefaultProtocolClient('vants'); } catch { /* ignorar */ }
     }
+    createTray();
+    createMainWindow();
+    setupAutoUpdater();
+    iniciarIntegracionClipper();
+    if (puente.leerPrefs(prefsClipperPath()).vozActiva) setTimeout(() => aplicarVoz(true), 2500);
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createMainWindow();
+      } else {
+        focusMainWindow();
+      }
+    });
   });
-});
+}
 
 app.on('window-all-closed', () => {
+  if (tray && !tray.isDestroyed() && !isQuitting && leerEstadoLauncher(launcherStatePath()).minimizeToTray) {
+    return;
+  }
   stopAcHeartbeatLoop();
   if (process.platform !== 'darwin') app.quit();
 });

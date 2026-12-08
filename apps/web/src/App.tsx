@@ -874,9 +874,15 @@ export function App() {
         else if (u.state === "downloaded") setUpdateMsg(`Instalar v${u.version || ""}`);
         else if (u.state === "available") setUpdateMsg(`Nueva v${u.version || ""}`);
       });
+      const offDeep = desktop.onDeepLink?.((action) => {
+        if (action && action.kind === "tab" && action.tab && action.tab in NOMBRE_TAB) {
+          setTab(action.tab as TabId);
+        }
+      });
       return () => {
         offWin?.();
         offUpd?.();
+        offDeep?.();
       };
     }
     return undefined;

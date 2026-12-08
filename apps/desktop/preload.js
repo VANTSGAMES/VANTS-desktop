@@ -74,10 +74,17 @@ const desktopApi = {
     return () => ipcRenderer.removeListener('vants:nube-evento', h);
   },
 
-  // Versión y auto-actualización vía GitHub Releases (electron-updater)
+  // Versión, estado del launcher (bandeja, inicio con Windows, deep-links vants://) y auto-actualización
   getAppVersion: () => ipcRenderer.invoke('banter:app-version'),
   checkForUpdates: () => ipcRenderer.invoke('banter:check-updates'),
   installUpdate: () => ipcRenderer.invoke('banter:install-update'),
+  launcherState: (cambios) => ipcRenderer.invoke('vants:launcher-state', cambios && typeof cambios === 'object' ? cambios : null),
+  quitApp: () => ipcRenderer.invoke('vants:quit-app'),
+  onDeepLink: (listener) => {
+    const handler = (_evt, action) => { try { listener(action); } catch { /* ignorar */ } };
+    ipcRenderer.on('vants:deep-link', handler);
+    return () => ipcRenderer.removeListener('vants:deep-link', handler);
+  },
   onUpdateStatus: (listener) => {
     const handler = (_evt, payload) => listener(payload);
     ipcRenderer.on('banter:update-status', handler);

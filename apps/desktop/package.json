@@ -1,13 +1,13 @@
 {
   "name": "@banter/desktop",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Cliente de escritorio Electron para Banter con cumplimiento NitroPay (CMP modal, BrowserView remoto, GDPR resurface y modo Ad-Free para Nitro).",
+  "description": "Launcher oficial de escritorio PC Windows de VANTS GAMES (torneos, VANTS Shield, VANTS Clipper y comunidad).",
   "author": "VANTS GAMES <contacto@vants.cc>",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64 --publish never"
+    "dist:win": "node build-win.cjs"
   },
   "build": {
     "appId": "cc.vants.desktop",
@@ -22,6 +22,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "launcherCore.js",
       "shieldHeartbeat.js",
       "clipperBridge.js",
       "visorDirecto.js",
@@ -34,14 +35,27 @@
       {
         "from": "../web/dist",
         "to": "web-dist",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "name": "VANTS",
+        "schemes": [
+          "vants"
+        ]
       }
     ],
     "extraResources": [
       {
         "from": "clipper",
         "to": "clipper",
-        "filter": ["VANTS-Clipper.exe", "clipper-version.json"]
+        "filter": [
+          "VANTS-Clipper.exe",
+          "clipper-version.json"
+        ]
       }
     ],
     "win": {
@@ -49,7 +63,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "VANTS-Setup-${version}.exe"
@@ -57,6 +73,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
+      "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,

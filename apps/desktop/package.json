@@ -84,7 +84,7 @@
       "uninstallerIcon": "build/icon.ico"
     },
     "appx": {
-      "identityName": "VANTSGAMES.VANTS",
+      "identityName": "shopsd.VANTS",
       "applicationId": "VANTS",
       "displayName": "VANTS",
       "publisher": "CN=BACD9915-1134-468C-9829-00EFF89DF3B0",

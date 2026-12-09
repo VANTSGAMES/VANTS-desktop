@@ -15,9 +15,13 @@ test("parsearLinea: listo, clip, error y basura", () => {
   assert.equal(parsearLinea(""), null);
 });
 
-test("el script usa gramática cerrada, micro por defecto y silencio final corto", () => {
+test("el script usa gramática cerrada + descarte de ruido, solo en juego y micro por defecto", () => {
   const s = scriptReconocedor();
   assert.match(s, /System\.Speech/);
+  assert.match(s, /DictationGrammar/);
+  assert.match(s, /Test-JuegoActivo/);
+  assert.match(s, /GetForegroundWindow/);
+  assert.match(s, /\$soloEnJuego = \$true/);
   assert.match(s, /SetInputToDefaultAudioDevice/);
   assert.match(s, /EndSilenceTimeout = \[TimeSpan\]::FromMilliseconds\(150\)/);
   for (const f of FRASES.es) assert.ok(s.includes(`'${f}'`), f);

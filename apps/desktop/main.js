@@ -12,7 +12,7 @@
  *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
 
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage, Tray, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage, Tray, Menu, session } = require('electron');
 const { abrirVisorDirecto } = require('./visorDirecto');
 const { estadoAntiCheats } = require('./antiCheat');
 const puente = require('./clipperBridge');
@@ -1015,6 +1015,18 @@ if (gotSingleInstanceLock) {
     if (app.isPackaged) {
       try { app.setAsDefaultProtocolClient('vants'); } catch { /* ignorar */ }
     }
+    // Permite al cliente de escritorio (file:// → Origin: null) consumir las APIs oficiales de VANTS sin desactivar webSecurity.
+    session.defaultSession.webRequest.onHeadersReceived(
+      { urls: ['https://vants.cc/int/*', 'https://vants.cc/api/*', 'https://int.vants.cc/*'] },
+      (details, callback) => {
+        const headers = { ...(details.responseHeaders || {}) };
+        for (const k of Object.keys(headers)) {
+          if (k.toLowerCase() === 'access-control-allow-origin') delete headers[k];
+        }
+        headers['Access-Control-Allow-Origin'] = ['*'];
+        callback({ responseHeaders: headers });
+      },
+    );
     createTray();
     createMainWindow();
     setupAutoUpdater();

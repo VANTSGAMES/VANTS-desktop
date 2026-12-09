@@ -1,6 +1,39 @@
 import type { NubeEntrada, NubeEvento, VozEstado, VozEvento } from "@banter/core";
 
-export const VANTS_INT_ORIGIN = "https://int.vants.cc";
+export const VANTS_SITE_ORIGIN = "https://vants.cc";
+export const VANTS_INT_ORIGIN = "https://vants.cc/int";
+
+export interface TorneoDesktopItem {
+  slug: string;
+  nombre: string;
+  estado: "upcoming" | "ongoing" | "finished" | string;
+  region?: string | null;
+  formato?: string | null;
+  inicia_at?: string | null;
+  max_equipos?: number | null;
+  inscritos?: number | null;
+  is_demo?: boolean;
+  game?: { slug: string; nombre?: string } | null;
+  prize?: { value?: number | null; currency?: string | null; label?: string | null } | null;
+}
+
+export interface LfgDesktopItem {
+  id: number;
+  authorNick: string;
+  type: "lft" | "lfg" | "scrim" | string;
+  gameSlug: string;
+  title: string;
+  teamName: string | null;
+  roleNeeded: string;
+  rankLevel: string;
+  schedule: string;
+  region: string;
+  slotsOpen: number;
+  contact: string;
+  notes: string | null;
+  expiresAt: string;
+  applicationsCount: number;
+}
 
 export interface DirectoItem {
   plataforma: "twitch" | "kick" | string;
@@ -210,6 +243,31 @@ export async function fetchClipsComunidad(): Promise<{ clips: ClipComunidadItem[
     { clips: [] },
   );
   return { clips: Array.isArray(data.clips) ? data.clips : [], offline: fromCache };
+}
+
+export async function fetchTorneos(): Promise<{ torneos: TorneoDesktopItem[]; offline: boolean }> {
+  try {
+    const res = await fetch(VANTS_SITE_ORIGIN + "/api/tournaments?pag=1&porPagina=30", {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error("http_" + res.status);
+    const j = (await res.json()) as { data?: { items?: TorneoDesktopItem[] }; items?: TorneoDesktopItem[] };
+    const items = (j.data?.items || j.items || []).filter((t) => !t.is_demo);
+    writeCache("torneos", items);
+    return { torneos: items, offline: false };
+  } catch {
+    const cached = readCache<TorneoDesktopItem[]>("torneos");
+    return { torneos: cached || [], offline: true };
+  }
+}
+
+export async function fetchLfgListings(): Promise<{ listings: LfgDesktopItem[]; offline: boolean }> {
+  const { data, fromCache } = await fetchJsonCached<{ ok?: boolean; listings?: LfgDesktopItem[] }>(
+    "lfg",
+    "/community/lfg",
+    { listings: [] },
+  );
+  return { listings: Array.isArray(data.listings) ? data.listings : [], offline: fromCache };
 }
 
 export interface InsigniaCatalogItem {

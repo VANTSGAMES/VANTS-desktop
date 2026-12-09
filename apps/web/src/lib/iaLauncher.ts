@@ -3,7 +3,19 @@
  * («saca clip», «abre VALORANT», «sube mi último clip a YouTube», «ve al ranking»…).
  * Lo que no es una orden se lo pregunta al asistente de int.vants.cc con el contexto del launcher.
  */
-export type TabLauncher = "inicio" | "juegos" | "clips" | "directos" | "ranking" | "perfil" | "planes" | "shield" | "ia";
+export type TabLauncher =
+  | "inicio"
+  | "torneos"
+  | "lfg"
+  | "juegos"
+  | "clips"
+  | "directos"
+  | "ranking"
+  | "tienda"
+  | "perfil"
+  | "planes"
+  | "shield"
+  | "ia";
 
 export type OrdenIA =
   | { accion: "clip" }
@@ -26,7 +38,10 @@ const JUEGOS: Array<[RegExp, string, string]> = [
 ];
 
 const TABS: Array<[RegExp, TabLauncher]> = [
-  [/\branking\b|clasificaci[oó]n|\btop\b/, "ranking"],
+  [/\btorneos?\b|copas?/, "torneos"],
+  [/\bscrims?\b|\blfg\b|\blft\b|buscar equipo/, "lfg"],
+  [/\btienda\b|shop|merch/, "tienda"],
+  [/\branking\b|clasificaci[oó]n|\btop\b|estad[ií]sticas/, "ranking"],
   [/\bperfil\b|mis insignias|\binsignias\b/, "perfil"],
   [/\bplanes\b|\bplan\b|suscripci[oó]n|\bpro\b|membres[ií]a/, "planes"],
   [/\bshield\b|anti.?cheat/, "shield"],

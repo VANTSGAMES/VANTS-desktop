@@ -7,7 +7,8 @@
  *     1) Detector local de clips (Razer Cortex, Capturas de Windows, VALORANT/CS2/Fortnite).
  *     2) Lanzador rápido de juegos (CS2, VALORANT, Fortnite, LoL, Rocket League, Steam).
  *     3) Abrir clips o revelar su carpeta en el Explorador de Windows.
- *     4) Auto-actualización vía GitHub Releases (electron-updater).
+ *     4) Auto-actualización vía GitHub Releases (electron-updater), solo en el instalador
+ *        NSIS: el build de Microsoft Store (AppX/MSIX) se actualiza desde la Store.
  *     5) VANTS Clipper integrado: estado en vivo, clips de Instant Replay, órdenes y
  *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
@@ -30,11 +31,26 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const { detectarBuildTienda, actualizadorPermitido, instaladorExternoPermitido } = require('./storeBuild');
+
+/** true en el paquete de Microsoft Store (AppX/MSIX): nada de auto-actualización ni instaladores externos. */
+const ES_BUILD_TIENDA = detectarBuildTienda(process);
+
 let autoUpdater = null;
-try {
-  ({ autoUpdater } = require('electron-updater'));
-} catch {
-  autoUpdater = null;
+if (!ES_BUILD_TIENDA) {
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    autoUpdater = null;
+  }
+}
+
+function actualizadorActivo() {
+  return actualizadorPermitido({
+    tienda: ES_BUILD_TIENDA,
+    empaquetado: app.isPackaged,
+    hayActualizador: Boolean(autoUpdater),
+  });
 }
 
 const {
@@ -178,13 +194,15 @@ function refreshTrayMenu() {
         refreshTrayMenu();
       },
     },
-    {
-      label: 'Buscar actualizaciones',
-      click: () => {
-        focusMainWindow();
-        if (autoUpdater && app.isPackaged) autoUpdater.checkForUpdates().catch(() => {});
-      },
-    },
+    ES_BUILD_TIENDA
+      ? { label: 'Actualizaciones: Microsoft Store', enabled: false }
+      : {
+          label: 'Buscar actualizaciones',
+          click: () => {
+            focusMainWindow();
+            if (actualizadorActivo()) autoUpdater.checkForUpdates().catch(() => {});
+          },
+        },
     { type: 'separator' },
     {
       label: 'Salir de VANTS',
@@ -225,7 +243,8 @@ function emitUpdateStatus(payload) {
 }
 
 function setupAutoUpdater() {
-  if (!autoUpdater || !app.isPackaged) return;
+  // En la Store (AppX/MSIX) las actualizaciones llegan desde Microsoft Store.
+  if (!actualizadorActivo()) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
@@ -911,6 +930,10 @@ ipcMain.handle('vants:clipper-install', async () => {
   // VANTS PC ya trae el Clipper: no hay nada que descargar.
   const incluido = clipperIncluidoPath();
   if (incluido) return { ok: true, exePath: incluido, version: clipperIncluidoVersion(), incluido: true };
+  // Microsoft Store: prohibido descargar y ejecutar instaladores externos (.exe de GitHub).
+  if (!instaladorExternoPermitido({ tienda: ES_BUILD_TIENDA })) {
+    return { ok: false, store: true, error: 'store_sin_instalador_externo' };
+  }
   try {
     const relRes = await fetch('https://api.github.com/repos/feispla/Vants-Releases/releases?per_page=20', {
       headers: { 'User-Agent': 'VANTS-Launcher', Accept: 'application/vnd.github+json' },
@@ -948,9 +971,12 @@ ipcMain.handle('vants:clipper-install', async () => {
 });
 
 // ── IPC: Versión y auto-actualización ────────────────────────────────────────
-ipcMain.handle('banter:app-version', () => ({ version: app.getVersion(), packaged: app.isPackaged }));
+ipcMain.handle('banter:app-version', () => ({ version: app.getVersion(), packaged: app.isPackaged, store: ES_BUILD_TIENDA }));
 ipcMain.handle('banter:check-updates', async () => {
-  if (!autoUpdater || !app.isPackaged) {
+  if (ES_BUILD_TIENDA) {
+    return { supported: false, store: true, currentVersion: app.getVersion() };
+  }
+  if (!actualizadorActivo()) {
     return { supported: false, currentVersion: app.getVersion() };
   }
   try {
@@ -961,7 +987,7 @@ ipcMain.handle('banter:check-updates', async () => {
   }
 });
 ipcMain.handle('banter:install-update', () => {
-  if (autoUpdater && app.isPackaged) {
+  if (actualizadorActivo()) {
     autoUpdater.quitAndInstall(false, true);
     return { ok: true };
   }

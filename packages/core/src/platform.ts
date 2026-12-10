@@ -25,7 +25,7 @@ declare global {
       resurfaceCmp: () => Promise<void>;
       setAdFree: (adFree: boolean) => Promise<void>;
       getAppVersion: () => Promise<string>;
-      checkForUpdates?: () => Promise<{ supported: boolean; currentVersion?: string; latestVersion?: string; error?: string }>;
+      checkForUpdates?: () => Promise<{ supported: boolean; store?: boolean; currentVersion?: string; latestVersion?: string; error?: string }>;
       installUpdate?: () => Promise<void>;
       onUpdateStatus?: (cb: (status: Record<string, unknown>) => void) => () => void;
       scanCortexClips?: () => Promise<{
@@ -46,7 +46,7 @@ declare global {
       openClipFile?: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
       revealClipFolder?: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
       clipperStop?: () => Promise<{ ok: boolean }>;
-      clipperInstall?: () => Promise<{ ok: boolean; exePath?: string | null; version?: string; error?: string }>;
+      clipperInstall?: () => Promise<{ ok: boolean; exePath?: string | null; version?: string; error?: string; store?: boolean }>;
       vozEstado?: () => Promise<VozEstado>;
       onVozEstado?: (listener: (e: VozEstado) => void) => () => void;
       onVozEvento?: (listener: (e: VozEvento) => void) => () => void;

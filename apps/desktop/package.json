@@ -30,6 +30,7 @@
       "antiCheat.js",
       "vozClip.js",
       "nubeClips.js",
+      "storeBuild.js",
       ".ac-config.json",
       "package.json",
       "build/icon.png",

@@ -571,6 +571,8 @@ export function App() {
     launches: number;
   } | null>(null);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
+  // Build de Microsoft Store (AppX/MSIX): no busca actualizaciones por su cuenta, las da la Store.
+  const [isStoreBuild, setIsStoreBuild] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -924,7 +926,10 @@ export function App() {
       void runShield();
       desktop
         .getAppVersion()
-        .then((r) => setAppVersion(r.version))
+        .then((r) => {
+          setAppVersion(r.version);
+          setIsStoreBuild(r.store === true);
+        })
         .catch(() => {});
       desktop
         .launcherState?.()
@@ -3462,12 +3467,20 @@ export function App() {
                           type="button"
                           className="btn sm"
                           disabled={checkingUpdates}
+                          title={isStoreBuild ? "Las actualizaciones llegan desde Microsoft Store" : undefined}
                           onClick={() => {
+                            if (isStoreBuild) {
+                              showToast("Las actualizaciones llegan desde Microsoft Store.");
+                              return;
+                            }
                             setCheckingUpdates(true);
                             void desktop
                               .checkForUpdates()
                               .then((res) => {
-                                if (!res.supported) showToast("Las actualizaciones automáticas solo corren en el instalador oficial.");
+                                if (res.store) {
+                                  setIsStoreBuild(true);
+                                  showToast("Las actualizaciones llegan desde Microsoft Store.");
+                                } else if (!res.supported) showToast("Las actualizaciones automáticas solo corren en el instalador oficial.");
                                 else if (res.error) showToast(`Error al buscar actualizaciones: ${res.error}`);
                                 else if (res.latestVersion && res.latestVersion !== appVersion) showToast(`Actualización v${res.latestVersion} disponible.`);
                                 else showToast(`VANTS PC v${appVersion} está al día.`);
@@ -3476,7 +3489,7 @@ export function App() {
                           }}
                         >
                           <IconRefresh size={13} />
-                          <span>{checkingUpdates ? "BUSCANDO…" : "BUSCAR ACTUALIZACIONES"}</span>
+                          <span>{isStoreBuild ? "ACTUALIZACIONES: MICROSOFT STORE" : checkingUpdates ? "BUSCANDO…" : "BUSCAR ACTUALIZACIONES"}</span>
                         </button>
                         <button
                           type="button"

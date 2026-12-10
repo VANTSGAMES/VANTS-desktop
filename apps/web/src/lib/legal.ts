@@ -156,8 +156,8 @@ export const DATOS_PC: PuntoDatosPc[] = [
     id: "actualizaciones",
     titulo: "Actualizaciones",
     lee: "La versión instalada de VANTS PC.",
-    sale: "Una consulta a GitHub (repositorio de publicaciones de VANTS), que ve tu IP y tu versión.",
-    control: "Al abrir VANTS PC y cada 4 horas; la actualización se instala al cerrar la app.",
+    sale: "Una consulta a GitHub (repositorio de publicaciones de VANTS), que ve tu IP y tu versión. La versión de Microsoft Store no la hace: se actualiza desde la Store.",
+    control: "Al abrir VANTS PC y cada 4 horas; la actualización se instala al cerrar la app. En la versión de Microsoft Store, las actualizaciones las gestiona la Store.",
   },
 ];
 

@@ -42,11 +42,13 @@ export async function scanDesktopCortexClips(): Promise<{ folders: string[]; cli
 /**
  * Comprueba actualizaciones según plataforma:
  * - Desktop Electron: electron-updater (GitHub Releases latest.yml, descarga automática en segundo plano).
+ *   En el build de Microsoft Store no se busca nada: las actualizaciones llegan desde la Store.
  * - Web: consulta la última Release de GitHub para ofrecer el instalador actualizado.
  */
 export async function checkPlatformUpdate(platform: BanterPlatform): Promise<UpdateStatusPayload> {
   if (platform === "desktop-electron" && typeof window !== "undefined" && window.banterDesktop?.checkForUpdates) {
     const res = await window.banterDesktop.checkForUpdates();
+    if (res.store) return { state: "idle", currentVersion: res.currentVersion, message: "microsoft_store" };
     if (res.error) return { state: "error", currentVersion: res.currentVersion, message: res.error };
     if (res.latestVersion && res.currentVersion && res.latestVersion !== res.currentVersion) {
       return { state: "available", currentVersion: res.currentVersion, version: res.latestVersion };

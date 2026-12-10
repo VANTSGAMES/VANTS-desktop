@@ -109,7 +109,11 @@ export function VantsClipperPanel({ onToast }: { onToast: (msg: string) => void 
     if (!desktop?.clipperInstall) return;
     onToast("Descargando e instalando VANTS Clipper desde feispla/Vants-Releases…");
     const res = await desktop.clipperInstall();
-    onToast(res.ok ? `VANTS Clipper ${res.version || ""} instalado y conectado a VANTS PC.` : `Error instalando VANTS Clipper (${res.error || "reintenta"}).`);
+    if (!res.ok && res.store) {
+      onToast("En la versión de Microsoft Store el Clipper viene incluido: reinstala VANTS desde Microsoft Store.");
+      return;
+    }
+    onToast(res.ok ?`VANTS Clipper ${res.version || ""} instalado y conectado a VANTS PC.` : `Error instalando VANTS Clipper (${res.error || "reintenta"}).`);
   });
 
   const guardarAhora = () => run(async () => {

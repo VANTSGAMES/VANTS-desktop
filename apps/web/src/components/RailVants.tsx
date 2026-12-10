@@ -30,15 +30,22 @@ import type { TabLauncher } from "../lib/iaLauncher";
  * Lo que vive en el launcher abre su pestaña; lo que solo existe en la web abre vants.cc.
  */
 
-type Juego = "cs2" | "valorant" | "fortnite" | "lol" | "warzone";
-
-export const JUEGOS_RAIL: { id: Juego; corto: string; nombre: string }[] = [
-  { id: "valorant", corto: "VAL", nombre: "VALORANT" },
-  { id: "cs2", corto: "CS2", nombre: "Counter-Strike 2" },
-  { id: "fortnite", corto: "FN", nombre: "Fortnite" },
-  { id: "lol", corto: "LOL", nombre: "League of Legends" },
-  { id: "warzone", corto: "WZ", nombre: "Warzone" },
+export type JuegoRail = "valorant" | "cs2" | "fortnite" | "fc27" | "freefire" | "lol" | "wildrift" | "warzone" | "mlbb";
+type Juego = JuegoRail;
+/** Mismos juegos, orden e iconos que el selector de vants.cc (client/src/lib/juegos.ts). */
+export const JUEGOS_RAIL: { id: Juego; corto: string; nombre: string; img: string }[] = [
+  { id: "valorant", corto: "VAL", nombre: "VALORANT", img: "./img/juegos/valorant.jpg" },
+  { id: "cs2", corto: "CS2", nombre: "Counter-Strike 2", img: "./img/juegos/cs2.jpg" },
+  { id: "fortnite", corto: "FN", nombre: "Fortnite", img: "./img/juegos/fortnite.jpg" },
+  { id: "fc27", corto: "FC", nombre: "EA SPORTS FC 27", img: "./img/juegos/fc27.jpg" },
+  { id: "freefire", corto: "FF", nombre: "Free Fire", img: "./img/juegos/freefire.jpg" },
+  { id: "lol", corto: "LOL", nombre: "League of Legends", img: "./img/juegos/lol.jpg" },
+  { id: "wildrift", corto: "WR", nombre: "League of Legends: Wild Rift", img: "./img/juegos/wildrift.jpg" },
+  { id: "warzone", corto: "WZ", nombre: "Call of Duty: Warzone", img: "./img/juegos/warzone.jpg" },
+  { id: "mlbb", corto: "MLBB", nombre: "Mobile Legends: Bang Bang", img: "./img/juegos/mlbb.jpg" },
 ];
+/** Juegos con estadísticas dentro del perfil del launcher; el resto solo tiene Track en la web. */
+const CON_PERFIL = new Set<Juego>(["cs2", "valorant", "fortnite"]);
 
 const WEB = "https://vants.cc";
 const web = (ruta: string) => () => openInApp(WEB + ruta);
@@ -61,8 +68,12 @@ interface Props {
   entrar: () => void;
   /** Jugador con sesión para el pie del lateral (null = invitado). */
   yo: { nombre: string; foto: string | null; xp: number } | null;
-  /** Abre el perfil propio en una pestaña (Juegos o Configuración). */
-  abrirPerfil: (pestana: "juegos" | "configuracion") => void;
+  /** Abre el perfil propio en una pestaña (Juegos o Configuración), opcionalmente en un juego. */
+  abrirPerfil: (pestana: "juegos" | "configuracion", juego?: "cs2" | "valorant" | "fortnite") => void;
+  /** Torneos dentro del launcher, filtrados (Agenda = próximos, Resultados = finalizados). */
+  abrirTorneos: (estado: "all" | "upcoming" | "finished") => void;
+  /** Clasificación dentro del launcher (jugadores o equipos). */
+  abrirRanking: (vista: "jugadores" | "equipos") => void;
   cerrarSesion: () => void;
 }
 
@@ -132,7 +143,7 @@ function Buscador({ paginas, jugadores, verJugador }: { paginas: Pagina[]; jugad
 }
 
 /** Selector del juego activo (mismo aspecto que el de la web). */
-function SelectorJuego({ juego, cambiar }: { juego: Juego; cambiar: (j: Juego) => void }) {
+function SelectorJuego({ juego, cambiar, verStats }: { juego: Juego; cambiar: (j: Juego) => void; verStats: (j: Juego | null) => void }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -147,7 +158,7 @@ function SelectorJuego({ juego, cambiar }: { juego: Juego; cambiar: (j: Juego) =
   return (
     <div className="rv-juego" ref={caja}>
       <button type="button" className="rv-juego-btn" aria-expanded={abierto} aria-haspopup="listbox" onClick={() => setAbierto((v) => !v)} title="Juego activo">
-        <span className="rv-juego-ico" aria-hidden="true">{actual.corto}</span>
+        <span className="rv-juego-ico" aria-hidden="true"><img src={actual.img} alt="" /></span>
         <span className="rv-juego-nombre">{actual.nombre.toUpperCase()}</span>
         <Chevron abierto={abierto} />
       </button>
@@ -162,15 +173,15 @@ function SelectorJuego({ juego, cambiar }: { juego: Juego; cambiar: (j: Juego) =
               className={j.id === juego ? "activo" : undefined}
               onClick={() => { cambiar(j.id); setAbierto(false); }}
             >
-              <span className="rv-juego-ico sm" aria-hidden="true">{j.corto}</span>
+              <span className="rv-juego-ico sm" aria-hidden="true"><img src={j.img} alt="" loading="lazy" /></span>
               <span>{j.nombre}</span>
             </button>
           ))}
-          <button type="button" className="rv-juego-track" onClick={() => { setAbierto(false); openInApp(`${WEB}/track/${actual.id}`); }}>
+          <button type="button" className="rv-juego-track" onClick={() => { setAbierto(false); verStats(actual.id); }}>
             <IconPulse size={13} aria-hidden="true" />
-            <span>Estadísticas de {actual.corto} en Track</span>
+            <span>Estadísticas de {actual.corto}</span>
           </button>
-          <button type="button" className="rv-juego-track" onClick={() => { setAbierto(false); openInApp(`${WEB}/track`); }}>
+          <button type="button" className="rv-juego-track" onClick={() => { setAbierto(false); verStats(null); }}>
             <IconGlobe size={13} aria-hidden="true" />
             <span>Todos los juegos (Track)</span>
           </button>
@@ -378,16 +389,17 @@ export function RailVants(p: Props) {
 
   const jugar: Fila[] = [
     { label: "Inicio", icono: <IconHome size={16} />, activo: tab === "inicio", accion: () => ir("inicio") },
-    { label: "Rankeds", icono: <IconCrosshair size={16} />, accion: web("/rankeds") },
-    { label: "Torneos", icono: <IconTrophy size={16} />, activo: tab === "torneos", accion: () => ir("torneos"), pill: p.torneosAbiertos ? String(p.torneosAbiertos) : undefined, pillSuave: true },
+    { label: "Rankeds", icono: <IconCrosshair size={16} />, accion: () => p.abrirRanking("jugadores") },
+    { label: "Torneos", icono: <IconTrophy size={16} />, activo: tab === "torneos", accion: () => p.abrirTorneos("all"), pill: p.torneosAbiertos ? String(p.torneosAbiertos) : undefined, pillSuave: true },
+    // Crear un torneo solo existe en vants.cc: se abre dentro del launcher en su ventana.
     { label: "Crear torneo", icono: <IconPlusCircle size={16} />, accion: web("/torneos/crear"), pill: "ORGANIZA" },
-    { label: "Agenda", icono: <IconCalendar size={16} />, accion: web("/agenda") },
-    { label: "Resultados", icono: <IconAward size={16} />, accion: web("/resultados") },
+    { label: "Agenda", icono: <IconCalendar size={16} />, accion: () => p.abrirTorneos("upcoming") },
+    { label: "Resultados", icono: <IconAward size={16} />, accion: () => p.abrirTorneos("finished") },
   ];
 
   const comunidad: Fila[] = [
     { label: "Directos", icono: <IconLiveDot size={13} />, accion: () => ir("directos") },
-    { label: "Miembros", icono: <IconUsers size={14} />, accion: web("/sala") },
+    { label: "Miembros", icono: <IconUsers size={14} />, accion: () => p.abrirRanking("jugadores") },
     { label: "Patrocinantes", icono: <IconGlobe size={14} />, accion: web("/patrocinadores") },
   ];
 
@@ -397,11 +409,18 @@ export function RailVants(p: Props) {
   const statsVisible = statsAbierto || statsActivo;
   const comunidadVisible = comunidadAbierta || comunidadActiva;
 
+  /** Estadísticas de un juego: en el perfil del launcher si las tiene; si no, su Track de vants.cc. */
+  const verStats = (j: Juego | null) => {
+    if (j && !CON_PERFIL.has(j)) return openInApp(`${WEB}/track/${j}`);
+    if (!p.conSesion) return p.entrar();
+    p.abrirPerfil("juegos", (j as "cs2" | "valorant" | "fortnite" | null) || undefined);
+  };
+
   const paginas: Pagina[] = [
-    ...JUEGOS_RAIL.map((j) => ({ label: j.nombre, claves: j.corto + " track estadisticas", accion: web(`/track/${j.id}`) })),
+    ...JUEGOS_RAIL.map((j) => ({ label: j.nombre, claves: j.corto + " track estadisticas", accion: () => verStats(j.id) })),
     ...jugar.map((f) => ({ label: f.label, accion: f.accion })),
     { label: "Mis estadísticas", claves: "stats perfil", accion: () => (p.conSesion ? p.abrirPerfil("juegos") : p.entrar()) },
-    { label: "VANTS Track", claves: "todos los juegos", accion: web("/track") },
+    { label: "VANTS Track", claves: "todos los juegos", accion: () => verStats(null) },
     { label: "Ranking global", claves: "elo xp", accion: () => ir("ranking") },
     { label: "Clips", claves: "clipper replay", accion: () => ir("clips") },
     ...(p.isPc ? [{ label: "Biblioteca", claves: "juegos instalados", accion: () => ir("juegos") }] : []),
@@ -419,7 +438,7 @@ export function RailVants(p: Props) {
     <aside className="fc-sidebar rv-rail" aria-label="Navegación lateral" data-testid="vants-sidebar">
       <div className="rv-top">
         <Buscador paginas={paginas} jugadores={p.jugadores} verJugador={p.verJugador} />
-        <SelectorJuego juego={p.juego} cambiar={p.cambiarJuego} />
+        <SelectorJuego juego={p.juego} cambiar={p.cambiarJuego} verStats={verStats} />
       </div>
 
       <nav className="rv-scroll" aria-label="Principal">
@@ -518,7 +537,7 @@ export function RailVants(p: Props) {
             <strong>Equipo</strong>
             <small>Buscar compañeros</small>
           </button>
-          <button type="button" className="rv-team-foot" onClick={web("/equipos")}>
+          <button type="button" className="rv-team-foot" onClick={() => p.abrirRanking("equipos")}>
             Ver equipos del circuito →
           </button>
         </div>

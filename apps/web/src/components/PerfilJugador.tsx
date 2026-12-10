@@ -145,6 +145,7 @@ function Rendimiento({ kpis, racha }: { kpis: [string, string][]; racha: boolean
 }
 
 export function PerfilJugador({
+  juegoPedido = null,
   perfil,
   propio,
   token,
@@ -171,6 +172,8 @@ export function PerfilJugador({
   clips: ClipComunidadItem[];
   pestana: PestanaPerfil;
   cambiarPestana: (p: PestanaPerfil) => void;
+  /** Juego que pide el lateral (selector de juego → «Estadísticas de …»). */
+  juegoPedido?: { id: JuegoPerfil } | null;
   /** Vitrina de insignias (la pinta App con su estado). */
   insignias: ReactNode;
   /** Ajustes de VANTS PC (solo en el perfil propio dentro del launcher). */
@@ -179,7 +182,9 @@ export function PerfilJugador({
   volver: (() => void) | null;
   avisar: (msg: string) => void;
 }) {
-  const [juego, setJuego] = useState<JuegoPerfil>(perfil?.faceit || !perfil?.valorant?.riot ? "cs2" : "valorant");
+  const [juego, setJuego] = useState<JuegoPerfil>(juegoPedido?.id || (perfil?.faceit || !perfil?.valorant?.riot ? "cs2" : "valorant"));
+  // El lateral puede pedir un juego concreto (selector de juego → «Estadísticas de …»).
+  useEffect(() => { if (juegoPedido) setJuego(juegoPedido.id); }, [juegoPedido]);
   const [menuJuego, setMenuJuego] = useState(false);
   const [yo, setYo] = useState<YoFaceit | null>(null);
   const [valo, setValo] = useState<ProgresoValorant | null>(null);

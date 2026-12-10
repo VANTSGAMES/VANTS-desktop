@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { openInApp, type LfgDesktopItem, type TorneoDesktopItem } from "../lib/vantsApi";
 
 const GAMES_FILTER = [
@@ -32,15 +32,19 @@ export function TorneosDesktopPanel({
   torneos,
   loading,
   selectedGame,
+  estadoInicial = "all",
   onRefresh,
 }: {
   torneos: TorneoDesktopItem[];
   loading: boolean;
   selectedGame: string;
+  /** Filtro con el que se abre (Agenda del lateral = próximos, Resultados = finalizados). */
+  estadoInicial?: "upcoming" | "ongoing" | "finished" | "all";
   onRefresh: () => void;
 }) {
   const [game, setGame] = useState(selectedGame || "");
-  const [estado, setEstado] = useState<"upcoming" | "ongoing" | "finished" | "all">("all");
+  const [estado, setEstado] = useState<"upcoming" | "ongoing" | "finished" | "all">(estadoInicial);
+  useEffect(() => setEstado(estadoInicial), [estadoInicial]);
   const [region, setRegion] = useState("");
   const [q, setQ] = useState("");
 

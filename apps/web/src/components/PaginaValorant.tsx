@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { fetchProgresoValorant, openInApp, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
-import { PanelValorant, VISTAS, type Vista } from "./PanelValorant";
+import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
+import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
 
 /**
- * Sección VALORANT del launcher (pestaña propia del menú lateral): menú de iconos a la
- * izquierda (Resumen, Combate, Agentes, Mapas, Armas, Clasificación) y el panel tipo
- * tracker a la derecha. Lee /int/progreso con la sesión del jugador.
+ * Portada del launcher: tracker de VALORANT a pantalla completa.
+ * Menú de iconos a la izquierda (Resumen, Combate, Agentes, Mapas, Armas, Clasificación),
+ * barra superior que cambia con cada sección y el panel a la derecha.
  */
 
 const ICONOS: Record<Vista, ReactNode> = {
@@ -13,11 +13,11 @@ const ICONOS: Record<Vista, ReactNode> = {
   combate: <svg viewBox="0 0 24 24"><path d="M4 4l9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3" /></svg>,
   agentes: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7" /></svg>,
   mapas: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
-  armas: <svg viewBox="0 0 24 24"><path d="M3 8h15l2 2v2h-6l-1 2h-3l-1 4H6l1-4H5l-2-2z" /></svg>,
+  armas: <svg viewBox="0 0 24 24"><path d="M4 7h14v4h-5l-1 2H9l-1 5H5l1-5H4z" /></svg>,
   clasificacion: <svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></svg>,
 };
-// Mismo orden que el menú de las capturas de referencia.
 const ORDEN: Vista[] = ["resumen", "combate", "agentes", "mapas", "armas", "clasificacion"];
+const MODOS = ["COMPETITIVO", "SIN CLASIFICACIÓN", "DEATHMATCH", "SPIKE RUSH", "ESCALADA"];
 
 interface Props {
   token: string | null;
@@ -25,12 +25,15 @@ interface Props {
   miNick: string;
   foto: string | null;
   insignias: number;
+  insigniasCat: InsigniaCatalogItem[];
+  misInsignias: string[];
   jugar: (() => void) | null;
   entrar: () => void;
 }
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, jugar, entrar }: Props) {
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar }: Props) {
   const [vista, setVista] = useState<Vista>("resumen");
+  const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -47,45 +50,79 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, juga
     return () => { vivo = false; window.clearInterval(t); };
   }, [token]);
 
-  const titulo = VISTAS.find((x) => x.id === vista)?.label || "";
-  const vinculado = Boolean(v?.riot);
+  const filtro = filtros[vista];
+  const ponerFiltro = (f: string) => setFiltros((x) => ({ ...x, [vista]: f }));
+  const pestanas = (lista: [string, string][]) => (
+    <div className="vp-tabs">
+      {lista.map(([id, l]) => <button key={id} type="button" className={filtro === id ? "activo" : undefined} onClick={() => ponerFiltro(id)}>{l}</button>)}
+    </div>
+  );
+
+  let barra: ReactNode;
+  if (vista === "agentes") {
+    barra = (
+      <>
+        <div className="vp-titulo"><strong>AGENTES</strong><small>ROSTER // VALORANT</small></div>
+        {pestanas(ROLES)}
+      </>
+    );
+  } else if (vista === "armas") {
+    barra = pestanas(CATEGORIAS);
+  } else if (vista === "clasificacion") {
+    barra = pestanas(PESTANAS_CLASIF);
+  } else {
+    barra = (
+      <div className="vp-tabs">
+        {MODOS.map((m, i) => (
+          <button key={m} type="button" className={i === 0 ? "activo" : "apagado"} disabled={i !== 0} title={i === 0 ? undefined : "VantsTracker solo registra partidas competitivas"}>{m}</button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="vp" data-testid="pagina-valorant">
       <nav className="vp-nav" aria-label="Secciones de VALORANT">
-        <span className="vp-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M2 4l9 12h5L4 4zM22 4l-8 10h5l3-4z" /></svg>
-        </span>
-        {ORDEN.map((id) => (
-          <button key={id} type="button" className={"vp-nav-btn" + (vista === id ? " activo" : "")} onClick={() => setVista(id)} title={VISTAS.find((x) => x.id === id)?.label} aria-current={vista === id ? "page" : undefined}>
-            {ICONOS[id]}
+        <span className="vp-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 4l9 12h5L4 4zM22 4l-8 10h5l3-4z" /></svg></span>
+        <div className="vp-nav-iconos">
+          {ORDEN.map((id) => {
+            const label = VISTAS.find((x) => x.id === id)?.label;
+            return (
+              <button key={id} type="button" className={"vp-nav-btn" + (vista === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={vista === id ? "page" : undefined}>
+                {ICONOS[id]}
+              </button>
+            );
+          })}
+        </div>
+        {jugar && (
+          <button type="button" className="vp-nav-btn vp-nav-jugar" onClick={jugar} title="Jugar VALORANT" aria-label="Jugar VALORANT">
+            <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H4" /></svg>
           </button>
-        ))}
+        )}
       </nav>
 
       <div className="vp-cuerpo">
-        <header className="vp-cab">
-          <div>
-            <small>VALORANT · TRACKER VANTS</small>
-            <h1>{titulo}</h1>
-          </div>
+        <header className="vp-barra">
+          <div className="vp-barra-izq">{barra}</div>
           <div className="vp-yo">
+            <span className="vp-campana" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" /></svg></span>
             {v?.icono && <img src={v.icono} alt="" className="vp-yo-rango" />}
-            <div><strong>{v?.riot || miNick || "Invitado"}</strong><small>{v?.tier ? `${v.tier}${v.rr != null ? ` · ${v.rr} RR` : ""}` : token ? "Sin rango" : "Sin sesión"}</small></div>
+            <div>
+              <strong>{v?.riot ? v.riot.split("#")[0] : miNick || "Invitado"}{v?.riot?.includes("#") && <em> #{v.riot.split("#")[1]}</em>}</strong>
+              <small>{v?.tier ? `${v.tier}${v.rr != null ? ` · ${v.rr} RR` : ""}` : token ? "Sin rango" : "Sin sesión"}</small>
+            </div>
             <span className="vp-yo-av">{foto ? <img src={foto} alt="" referrerPolicy="no-referrer" /> : <img src="./brand/vants-mark.png" alt="" />}</span>
           </div>
         </header>
 
         {!token ? (
-          <div className="vd-card vp-aviso">
-            <strong>Inicia sesión para ver tu VALORANT</strong>
-            <p>Tus partidas, agentes, mapas y rango salen de tu cuenta de VANTS con tu Riot ID vinculado.</p>
+          <div className="vp-aviso">
+            <div><strong>Inicia sesión para ver tu VALORANT</strong><p>Tus partidas, agentes, mapas y rango salen de tu cuenta de VANTS con tu Riot ID vinculado.</p></div>
             <button type="button" className="fc-btn-red" onClick={entrar}>Iniciar sesión</button>
           </div>
-        ) : !cargando && v && !vinculado ? (
-          <div className="vd-card vp-aviso">
-            <strong>VALORANT sin vincular</strong>
-            <p>Vincula tu Riot ID en vants.cc para ver tu rango, RR y tus partidas aquí. Agentes, armas y mapas ya los puedes ver.</p>
+        ) : !cargando && v && !v.riot ? (
+          <div className="vp-aviso">
+            <div><strong>VALORANT sin vincular</strong><p>Vincula tu Riot ID en vants.cc para ver tu rango, RR y tus partidas. Agentes, armas y mapas ya los puedes ver.</p></div>
             <button type="button" className="fc-btn-red" onClick={() => openInApp("https://vants.cc/perfil")}>Vincular Riot ID</button>
           </div>
         ) : null}
@@ -97,8 +134,12 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, juga
           jugadores={jugadores}
           miNick={miNick}
           insignias={insignias}
+          insigniasCat={insigniasCat}
+          misInsignias={misInsignias}
           jugar={jugar}
           vista={vista}
+          filtro={filtro}
+          irA={setVista}
           sinPestanas
         />
       </div>

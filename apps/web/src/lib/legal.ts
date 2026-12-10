@@ -1,28 +1,40 @@
 /**
- * Términos, privacidad y aviso de VANTS PC.
- * Los textos de Términos y Privacidad son copia literal de vants.cc (vantsgames-web,
+ * Términos, privacidad, EULA y aviso de VANTS PC.
+ * Términos, Privacidad y EULA son copia literal de vants.cc (vantsgames-web,
  * client/src/content/*.html). Si cambian en la web, copiar los .html a src/content y
  * subir LEGAL_VERSION: el launcher volverá a pedir la aceptación.
+ * DATOS_PC resume la sección 05 de la Política de privacidad ("VANTS PC en tu equipo").
  */
 
-/** Fecha de "Última actualización" de los textos de vants.cc. */
-export const LEGAL_VERSION = "2026-10-18";
-export const LEGAL_FECHA_TEXTO = "18 de octubre de 2026";
+/** Fecha de "Última actualización" de los textos de vants.cc (client/src/pages/Legal.tsx). */
+export const LEGAL_VERSION = "2026-12-09";
+export const LEGAL_FECHA_TEXTO = "9 de diciembre de 2026";
 
-export const LEGAL_URLS = {
+/** Documentos de vants.cc copiados en src/content. */
+export type DocWeb = "terminos" | "privacidad" | "eula";
+export type DocLegal = DocWeb | "pc";
+
+export const LEGAL_URLS: Record<DocWeb, string> = {
   terminos: "https://vants.cc/terminos",
   privacidad: "https://vants.cc/privacidad",
-} as const;
+  eula: "https://vants.cc/eula",
+};
 
-export const LEGAL_CONTACTO = "vants@agentmail.to";
-
-export type DocLegal = "terminos" | "privacidad" | "pc";
+/** Soporte de cuenta, privacidad y solicitudes de derechos (Política de privacidad §13). */
+export const LEGAL_CONTACTO = "soporte@vants.cc";
 
 export const TITULO_DOC: Record<DocLegal, string> = {
   terminos: "Términos de servicio",
   privacidad: "Política de privacidad",
+  eula: "Licencia (EULA)",
   pc: "VANTS PC en tu equipo",
 };
+
+/** Ruta interna de vants.cc ("/terminos") → documento, o null si no es un documento legal. */
+export function docDeRuta(href: string): DocWeb | null {
+  const ruta = href.replace(/^https:\/\/vants\.cc/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+  return ruta === "/terminos" || ruta === "/privacidad" || ruta === "/eula" ? (ruta.slice(1) as DocWeb) : null;
+}
 
 const CLAVE_ACEPTACION = "vants.legal.aceptado.v1";
 
@@ -95,7 +107,7 @@ export const DATOS_PC: PuntoDatosPc[] = [
     id: "antitrampas",
     titulo: "Procesos y servicios antitrampas",
     lee: "La lista de procesos en ejecución y el estado de los servicios de Riot Vanguard, FACEIT Anti-Cheat, Easy Anti-Cheat, BattlEye y EA Javelin.",
-    sale: "La lista de procesos no sale de tu PC. Solo se envían, con la sesión iniciada, cuatro indicadores de activado/desactivado y la categoría de herramientas prohibidas detectadas (por ejemplo depuradores o inyectores de DLL).",
+    sale: "La lista de procesos no sale de tu PC. Con la sesión iniciada se envían indicadores de activado/desactivado de cada antitrampas, la categoría de herramientas prohibidas detectadas (por ejemplo depuradores o inyectores de DLL), tu nick y el torneo si estás en uno.",
     control: "Al abrir VANTS PC y en cada verificación de VANTS Shield. Puedes ver el resultado en la pestaña VANTS Shield.",
   },
   {

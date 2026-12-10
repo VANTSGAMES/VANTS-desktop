@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   DATOS_PC,
+  docDeRuta,
   LEGAL_URLS,
   LEGAL_VERSION,
   legalAceptado,
@@ -41,6 +42,8 @@ test("registrar la aceptación guarda versión y fecha", () => {
 
 test("una versión nueva de los textos vuelve a pedir la aceptación", () => {
   const a = almacenMemoria();
+  registrarAceptacion(a, new Date(), "2026-10-18");
+  assert.equal(legalAceptado(a), false);
   registrarAceptacion(a, new Date(), "2026-01-01");
   assert.equal(legalAceptado(a), false);
   assert.equal(legalAceptado(a, "2026-01-01"), true);
@@ -58,10 +61,25 @@ test("los textos legales del launcher son los de vants.cc y enlazan a la web", (
   const dir = path.join(aqui, "../apps/web/src/content");
   const terminos = fs.readFileSync(path.join(dir, "terminos.html"), "utf8");
   const privacidad = fs.readFileSync(path.join(dir, "privacidad.html"), "utf8");
-  assert.match(terminos, /ACEPTACIÓN DE LOS TÉRMINOS/);
-  assert.match(privacidad, /DATOS QUE RECOPILAMOS/);
-  assert.equal(LEGAL_URLS.terminos, "https://vants.cc/terminos");
-  assert.equal(LEGAL_URLS.privacidad, "https://vants.cc/privacidad");
+  const eula = fs.readFileSync(path.join(dir, "eula.html"), "utf8");
+  assert.match(terminos, /ACEPTACIÓN Y ENTIDAD OPERADORA/);
+  assert.match(privacidad, /VANTS PC EN TU EQUIPO \(HARDWARE Y SOFTWARE\)/);
+  assert.match(eula, /CONCESIÓN DE LICENCIA/);
+  assert.deepEqual(LEGAL_URLS, {
+    terminos: "https://vants.cc/terminos",
+    privacidad: "https://vants.cc/privacidad",
+    eula: "https://vants.cc/eula",
+  });
+});
+
+test("los enlaces internos de los textos abren el documento dentro del launcher", () => {
+  assert.equal(docDeRuta("/terminos"), "terminos");
+  assert.equal(docDeRuta("/eula"), "eula");
+  assert.equal(docDeRuta("https://vants.cc/privacidad/"), "privacidad");
+  assert.equal(docDeRuta("/privacidad#cookies"), "privacidad");
+  assert.equal(docDeRuta("/perfil"), null);
+  assert.equal(docDeRuta("mailto:soporte@vants.cc"), null);
+  assert.equal(docDeRuta("https://evil.example/terminos"), null);
 });
 
 test("el aviso de VANTS PC cubre hardware y software del equipo", () => {

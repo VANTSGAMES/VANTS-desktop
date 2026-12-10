@@ -172,3 +172,9 @@
 .legal-consent-head h2 { margin: 0; font-family: var(--f-display); font-size: 22px; letter-spacing: 0.04em; }
 .legal-consent-head p { margin: 0; color: var(--text-2); font-size: 13px; max-width: 560px; }
 .legal-consent-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.legal-doc code { font-family: var(--f-mono); font-size: 12px; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.06); }
+.legal-doc .table-wrap { overflow-x: auto; margin: 10px 0 12px; border: 1px solid var(--line-soft); border-radius: 10px; }
+.legal-doc table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.legal-doc th { text-align: left; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: rgba(255, 255, 255, 0.03); }
+.legal-doc th, .legal-doc td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.legal-doc tr:last-child td { border-bottom: 0; }

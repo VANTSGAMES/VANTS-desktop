@@ -8,6 +8,7 @@ import { VantsIA } from "./components/VantsIA";
 import { PanelInicio } from "./components/PanelInicio";
 import { JUEGOS_RAIL, RailVants, type JuegoRail } from "./components/RailVants";
 import { PerfilJugador, type PestanaPerfil } from "./components/PerfilJugador";
+import { PaginaValorant } from "./components/PaginaValorant";
 import { LoginGate } from "./components/LoginGate";
 import { LegalConsent, LegalPanel } from "./components/LegalPanel";
 import { legalAceptado, registrarAceptacion } from "./lib/legal";
@@ -144,7 +145,7 @@ type TabId = TabLauncher;
 const NOMBRE_TAB: Record<TabId, string> = {
   inicio: "Inicio", torneos: "Torneos", lfg: "Scrims & LFG", juegos: "Biblioteca", clips: "Clips PC",
   directos: "Directos", ranking: "Ranking", tienda: "Tienda", perfil: "tu Perfil", planes: "Planes",
-  shield: "VANTS Shield", ia: "VANTS IA", legal: "Legal y privacidad",
+  shield: "VANTS Shield", ia: "VANTS IA", legal: "Legal y privacidad", valorant: "VALORANT",
 };
 
 const ERRORES_NUBE: Record<string, string> = {
@@ -1617,6 +1618,17 @@ export function App() {
             {/* ==================== INICIO (HUB ESTILO FACEIT DESKTOP) ==================== */}
             {tab === "inicio" && (
               <div className="fc-hub" data-testid="vants-faceit-hub">
+                {/* Acceso a la sección VALORANT (tracker con agentes, armas, mapas y clasificación) */}
+                <button type="button" className="vp-banner" onClick={() => navigateTab("valorant")} data-testid="inicio-valorant">
+                  <img className="vp-banner-arte" src="./img/juegos/poster-valorant.jpg" alt="" />
+                  <span className="vp-banner-txt">
+                    <small>NUEVO · TRACKER VANTS</small>
+                    <strong>TU VALORANT</strong>
+                    <em>Resumen, combate, agentes, mapas, armas y clasificación</em>
+                  </span>
+                  <span className="vp-banner-cta">ABRIR →</span>
+                </button>
+
                 {/* Panel VANTS (igual que la portada de vants.cc con sesión) */}
                 <PanelInicio
                   nick={miNick}
@@ -3300,6 +3312,18 @@ export function App() {
             {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} pregunta={iaPregunta} />}
 
             {/* ==================== LEGAL Y PRIVACIDAD ==================== */}
+            {tab === "valorant" && (
+              <PaginaValorant
+                token={session?.token ?? null}
+                jugadores={jugadores}
+                miNick={miNick}
+                foto={session?.user.picture ?? null}
+                insignias={misInsignias.length}
+                jugar={isPc && desktop ? () => void handleLaunchGame(PC_GAMES.find((g) => g.id === "valorant") || PC_GAMES[0]) : null}
+                entrar={() => setShowLoginGate(true)}
+              />
+            )}
+
             {tab === "legal" && (
               <section className="panel" data-testid="vants-legal-tab">
                 <div className="panel-head" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>

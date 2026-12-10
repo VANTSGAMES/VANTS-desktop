@@ -6,7 +6,7 @@ import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { PanelInicio } from "./components/PanelInicio";
-import { RailVants } from "./components/RailVants";
+import { JUEGOS_RAIL, RailVants, type JuegoRail } from "./components/RailVants";
 import { PerfilJugador, type PestanaPerfil } from "./components/PerfilJugador";
 import { LoginGate } from "./components/LoginGate";
 import { LegalConsent, LegalPanel } from "./components/LegalPanel";
@@ -639,7 +639,20 @@ export function App() {
   // FACEIT-style desktop shell state: Torneos, LFG, juego activo, historial y pantalla de login
   const [torneos, setTorneos] = useState<TorneoDesktopItem[]>([]);
   const [lfgListings, setLfgListings] = useState<LfgDesktopItem[]>([]);
-  const [activeGame, setActiveGame] = useState<"cs2" | "valorant" | "fortnite" | "lol" | "warzone">("cs2");
+  const [activeGame, setActiveGame] = useState<JuegoRail>(() => {
+    try {
+      const v = localStorage.getItem("vants_juego_activo_v1") as JuegoRail | null;
+      return v && JUEGOS_RAIL.some((j) => j.id === v) ? v : "cs2";
+    } catch {
+      return "cs2";
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("vants_juego_activo_v1", activeGame); } catch { /* ignorar */ }
+  }, [activeGame]);
+  // Filtro de Torneos pedido desde el lateral (Agenda / Resultados) y juego pedido para el perfil.
+  const [torneosEstado, setTorneosEstado] = useState<"all" | "upcoming" | "finished">("all");
+  const [juegoPerfilPedido, setJuegoPerfilPedido] = useState<{ id: "cs2" | "valorant" | "fortnite" } | null>(null);
   const [tabHistory, setTabHistory] = useState<TabId[]>([]);
   const [showLoginGate, setShowLoginGate] = useState<boolean>(() => {
     if (getSavedSession()) return false;
@@ -1573,12 +1586,21 @@ export function App() {
           }}
           entrar={() => setShowLoginGate(true)}
           yo={session ? { nombre: miNick, foto: session.user.picture, xp: miXp } : null}
-          abrirPerfil={(pestana) => {
+          abrirPerfil={(pestana, juego) => {
             setPestanaPerfil(pestana);
+            if (juego) setJuegoPerfilPedido({ id: juego });
             if (viewingOtherPlayer) void volverAMiPerfil();
             navigateTab("perfil");
           }}
           cerrarSesion={handleLogout}
+          abrirTorneos={(estado) => {
+            setTorneosEstado(estado);
+            navigateTab("torneos");
+          }}
+          abrirRanking={(vista) => {
+            setRankView(vista);
+            navigateTab("ranking");
+          }}
         />
 
         {/* ── Lienzo Principal ── */}
@@ -1920,6 +1942,7 @@ export function App() {
                 torneos={torneos}
                 loading={loading}
                 selectedGame=""
+                estadoInicial={torneosEstado}
                 onRefresh={() => void refreshData()}
               />
             )}
@@ -2890,6 +2913,7 @@ export function App() {
                     clips={clipsComunidad}
                     pestana={pestanaPerfil}
                     cambiarPestana={setPestanaPerfil}
+                    juegoPedido={juegoPerfilPedido}
                     volver={viewingOtherPlayer && session ? () => void volverAMiPerfil() : null}
                     avisar={showToast}
                     insignias={

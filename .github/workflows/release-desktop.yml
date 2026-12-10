@@ -1,4 +1,4 @@
-name: Release Windows + WinGet (VANTSGAMES.Banter)
+name: Release Windows + WinGet (VANTSGAMES.VANTS)
 on:
   push:
     tags:
@@ -159,7 +159,7 @@ jobs:
             console.log(`OK: app.asar verificado (${entries.size} entradas, todos los require locales presentes).`);
           '
 
-      - name: Calcular SHA-256 y generar manifiestos oficiales WinGet (VANTSGAMES.Banter)
+      - name: Calcular SHA-256 y generar manifiestos oficiales WinGet (VANTSGAMES.VANTS)
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
@@ -182,15 +182,15 @@ jobs:
 
           @"
           # Created for microsoft/winget-pkgs
-          PackageIdentifier: VANTSGAMES.Banter
+          PackageIdentifier: VANTSGAMES.VANTS
           PackageVersion: $v
           DefaultLocale: en-US
           ManifestType: version
           ManifestVersion: 1.9.0
-          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.Banter.yaml"
+          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.VANTS.yaml"
 
           @"
-          PackageIdentifier: VANTSGAMES.Banter
+          PackageIdentifier: VANTSGAMES.VANTS
           PackageVersion: $v
           InstallerType: nullsoft
           Scope: user
@@ -207,10 +207,10 @@ jobs:
               InstallerSha256: $hash
           ManifestType: installer
           ManifestVersion: 1.9.0
-          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.Banter.installer.yaml"
+          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.VANTS.installer.yaml"
 
           @"
-          PackageIdentifier: VANTSGAMES.Banter
+          PackageIdentifier: VANTSGAMES.VANTS
           PackageVersion: $v
           PackageLocale: en-US
           Publisher: VANTS GAMES
@@ -228,7 +228,7 @@ jobs:
             - vants
           ManifestType: defaultLocale
           ManifestVersion: 1.9.0
-          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.Banter.locale.en-US.yaml"
+          "@ | Out-File -Encoding utf8 "$outDir/VANTSGAMES.VANTS.locale.en-US.yaml"
 
       - name: Publicar en GitHub Releases (repo origen)
         uses: softprops/action-gh-release@v3
@@ -291,7 +291,7 @@ jobs:
         continue-on-error: true
         uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: VANTSGAMES.Banter
+          identifier: VANTSGAMES.VANTS
           release-repository: feispla/Vants-Releases
           release-tag: ${{ steps.ver.outputs.tag }}
           token: ${{ secrets.WINGET_GITHUB_TOKEN }}

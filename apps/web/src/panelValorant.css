@@ -1,0 +1,84 @@
+/* ── Panel de VALORANT del perfil (diseño tipo tracker) ── */
+.vd { display: grid; gap: 14px; }
+.vd-modos { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; background: #15151b; border: 1px solid rgba(255,255,255,0.06); }
+.vd-modo { padding: 7px 14px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #8d949e; }
+.vd-modo.activo { background: #24242d; color: #fff; }
+.vd-modo-info { margin-left: auto; padding-right: 8px; font-size: 12px; color: #8d949e; font-weight: 600; }
+.vd-grid {
+  display: grid; gap: 14px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(150px, 0.62fr) minmax(250px, 0.9fr);
+  grid-template-areas: "top otros ult" "res rango ult" "res pico ult";
+}
+.vd-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px; background: #17171e; border: 1px solid rgba(255,255,255,0.06); }
+.vd-card-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.vd-card-cab h3, .vd-eti { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
+.vd-eti { color: #c5c9d2; }
+.vd-pill { padding: 5px 10px; border-radius: 8px; background: #22222b; border: 1px solid rgba(255,255,255,0.08); font-size: 10.5px; font-weight: 700; color: #c5c9d2; }
+.vd-vacio { margin: 0; font-size: 12.5px; color: #8d949e; }
+
+.vd-top { grid-area: top; min-height: 200px; display: flex; background: radial-gradient(120% 120% at 80% 30%, #2b2350 0%, #17171e 60%); }
+.vd-top-txt { position: relative; z-index: 1; display: grid; align-content: start; gap: 14px; max-width: 62%; }
+.vd-top-nombre { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-size: 44px; line-height: 0.9; color: #ff4655; letter-spacing: 0.02em; }
+.vd-top-nombre span { font-family: Inter, sans-serif; font-size: 11px; font-weight: 700; color: #c5c9d2; letter-spacing: 0.04em; text-transform: uppercase; }
+.vd-top-cifras { display: flex; gap: 22px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.vd-top-cifras small, .vd-kpis small, .vd-agente small, .vd-ult-kda small, .vd-ult-acs small { display: block; font-size: 10.5px; color: #8d949e; font-weight: 600; }
+.vd-top-cifras strong { font-size: 15px; color: #fff; }
+.vd-retrato { position: absolute; right: 0; top: 0; height: 100%; width: 48%; object-fit: cover; object-position: center 18%; transform: scale(1.5); transform-origin: 50% 20%; pointer-events: none; filter: drop-shadow(0 10px 24px rgba(0,0,0,0.6)); }
+.vd-sin-arte { display: grid; place-items: center; background: rgba(255,255,255,0.05); color: #8d949e; font-weight: 800; }
+.vd-retrato.vd-sin-arte { width: 120px; height: 120px; right: 20px; bottom: 20px; border-radius: 50%; font-size: 26px; }
+
+.vd-otros { grid-area: otros; display: grid; gap: 14px; }
+.vd-agente { min-height: 93px; background: linear-gradient(160deg, #1d3340 0%, #17171e 70%); }
+.vd-agente.alt { background: linear-gradient(160deg, #3a1d3d 0%, #17171e 70%); }
+.vd-agente > div { position: relative; z-index: 1; }
+.vd-agente h4 { margin: 0 0 8px; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-size: 22px; line-height: 1; color: #fff; }
+.vd-agente strong { font-size: 13px; color: #fff; }
+.vd-agente .vd-retrato { width: 55%; object-position: center 12%; transform: scale(1.9); transform-origin: 50% 12%; }
+.vd-agente .vd-retrato.vd-sin-arte { width: 54px; height: 54px; right: 12px; bottom: 12px; font-size: 14px; }
+
+.vd-ultimas { grid-area: ult; display: flex; flex-direction: column; }
+.vd-ultimas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; overflow-y: auto; }
+.vd-ultimas li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: rgba(255,255,255,0.03); }
+.vd-ultimas li.gana { border-right: 3px solid #1fd3a4; background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(31,211,164,0.10)); }
+.vd-ultimas li.pierde { border-right: 3px solid #ff4655; background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,70,85,0.10)); }
+.vd-ico-agente { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #22222b; font-size: 10px; }
+.vd-ult-mapa { display: grid; min-width: 0; }
+.vd-ult-mapa strong { font-size: 11px; color: #fff; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd-ult-mapa span { font-size: 11px; font-weight: 700; }
+.gana .vd-ult-mapa span { color: #1fd3a4; }
+.pierde .vd-ult-mapa span { color: #ff4655; }
+.vd-ult-kda strong, .vd-ult-acs strong { font-size: 12px; color: #fff; }
+
+.vd-resumen { grid-area: res; }
+.vd-resumen-top { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 14px; margin-bottom: 14px; }
+.vd-anillo { position: relative; width: 92px; height: 92px; }
+.vd-anillo svg { width: 100%; height: 100%; }
+.vd-anillo-fondo { fill: none; stroke: #26262f; stroke-width: 8; }
+.vd-anillo-valor { fill: none; stroke: #1fd3a4; stroke-width: 8; stroke-linecap: round; }
+.vd-anillo > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.vd-anillo small { font-size: 9.5px; color: #8d949e; }
+.vd-anillo strong { font-size: 17px; color: #fff; }
+.vd-wl { padding: 12px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: #c5c9d2; }
+.vd-wl strong { color: #fff; margin-right: 4px; }
+.vd-wl.gana { border-left: 3px solid #1fd3a4; background: linear-gradient(90deg, rgba(31,211,164,0.14), transparent); }
+.vd-wl.pierde { border-left: 3px solid #ff4655; background: linear-gradient(90deg, rgba(255,70,85,0.14), transparent); }
+.vd-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vd-kpis > div { padding: 9px 11px; border-radius: 8px; border-left: 2px solid #2bb3ff; background: linear-gradient(90deg, rgba(43,179,255,0.10), transparent); }
+.vd-kpis strong { font-size: 14px; color: #fff; }
+
+.vd-rango, .vd-pico { display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; }
+.vd-rango { grid-area: rango; background: radial-gradient(100% 100% at 50% 40%, #2c2347 0%, #17171e 75%); }
+.vd-rango img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(170,120,255,0.45)); }
+.vd-rango-sin { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.06); }
+.vd-rango strong, .vd-pico strong { font-size: 12.5px; color: #fff; letter-spacing: 0.04em; }
+.vd-rango span, .vd-pico span { font-size: 11px; color: #8d949e; }
+.vd-pico { grid-area: pico; background: linear-gradient(160deg, #2f2516 0%, #17171e 75%); }
+.vd-pico strong { font-family: "Teko", "Rajdhani", Inter, sans-serif; font-size: 18px; line-height: 1.05; color: #f5c542; }
+
+@media (max-width: 1280px) {
+  .vd-grid { grid-template-columns: minmax(0, 1fr) minmax(150px, 0.45fr); grid-template-areas: "top otros" "res rango" "res pico" "ult ult"; }
+}
+@media (max-width: 760px) {
+  .vd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "otros" "res" "rango" "pico" "ult"; }
+  .vd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

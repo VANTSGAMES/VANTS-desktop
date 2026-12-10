@@ -78,3 +78,29 @@ export function cargarCatalogo(): Promise<Catalogo> {
   }
   return cache;
 }
+
+/** Colecciones (bundles) de VALORANT para la tienda: solo arte y nombre, sin precios. */
+export interface ColeccionCat { nombre: string; icono: string | null; vertical: string | null }
+interface ColeccionApi { displayName: string; displayIcon: string | null; displayIcon2: string | null; verticalPromoImage: string | null }
+let cacheCol: Promise<ColeccionCat[]> | null = null;
+export function cargarColecciones(): Promise<ColeccionCat[]> {
+  if (!cacheCol) {
+    cacheCol = pedir<ColeccionApi>("bundles").then((l) =>
+      l.filter((b) => b.displayIcon).map((b) => ({ nombre: b.displayName, icono: b.displayIcon2 || b.displayIcon, vertical: b.verticalPromoImage })).reverse(),
+    );
+  }
+  return cacheCol;
+}
+
+/** Todas las skins con icono (para enseñar el contenido de una colección). */
+export interface SkinCat { nombre: string; icono: string }
+interface SkinApi { displayName: string; displayIcon: string | null; chromas?: { displayIcon: string | null; fullRender: string | null }[] }
+let cacheSkins: Promise<SkinCat[]> | null = null;
+export function cargarSkins(): Promise<SkinCat[]> {
+  if (!cacheSkins) {
+    cacheSkins = pedir<SkinApi>("weapons/skins").then((l) =>
+      l.map((s) => ({ nombre: s.displayName, icono: s.displayIcon || s.chromas?.[0]?.fullRender || s.chromas?.[0]?.displayIcon || "" })).filter((s) => s.icono),
+    );
+  }
+  return cacheSkins;
+}

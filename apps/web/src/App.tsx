@@ -1628,6 +1628,12 @@ export function App() {
                 misInsignias={misInsignias}
                 jugar={isPc && desktop ? () => void handleLaunchGame(PC_GAMES.find((g) => g.id === "valorant") || PC_GAMES[0]) : null}
                 entrar={() => setShowLoginGate(true)}
+                directos={directos}
+                verDirecto={verDirecto}
+                torneos={torneos}
+                clips={allClipViews}
+                espacioClipsMb={localClips.reduce((t, c) => t + (c.sizeMb || 0), 0)}
+                ir={navigateTab}
               />
             )}
 

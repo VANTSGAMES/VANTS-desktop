@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
 import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
+import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
+import type { DirectoItem, TorneoDesktopItem } from "../lib/vantsApi";
 
 /**
  * Portada del launcher: tracker de VALORANT a pantalla completa.
@@ -8,14 +10,27 @@ import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista }
  * barra superior que cambia con cada sección y el panel a la derecha.
  */
 
-const ICONOS: Record<Vista, ReactNode> = {
+type Extra = "directos" | "clips" | "torneos" | "tienda";
+type VistaP = Vista | Extra;
+
+const ICONOS: Record<VistaP, ReactNode> = {
   resumen: <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>,
   combate: <svg viewBox="0 0 24 24"><path d="M4 4l9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3" /></svg>,
   agentes: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7" /></svg>,
   mapas: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
   armas: <svg viewBox="0 0 24 24"><path d="M4 7h14v4h-5l-1 2H9l-1 5H5l1-5H4z" /></svg>,
   clasificacion: <svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></svg>,
+  directos: <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" /></svg>,
+  clips: <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" /></svg>,
+  torneos: <svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM4 15h4v4H4zM8 7h3v10H8M11 12h4M15 10h5v4h-5z" /></svg>,
+  tienda: <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>,
 };
+const EXTRAS: { id: Extra; label: string }[] = [
+  { id: "directos", label: "Directos" },
+  { id: "clips", label: "Clips" },
+  { id: "torneos", label: "Torneos" },
+  { id: "tienda", label: "Tienda" },
+];
 const ORDEN: Vista[] = ["resumen", "combate", "agentes", "mapas", "armas", "clasificacion"];
 const MODOS = ["COMPETITIVO", "SIN CLASIFICACIÓN", "DEATHMATCH", "SPIKE RUSH", "ESCALADA"];
 
@@ -29,11 +44,17 @@ interface Props {
   misInsignias: string[];
   jugar: (() => void) | null;
   entrar: () => void;
+  directos: DirectoItem[];
+  verDirecto: (d: DirectoItem) => void;
+  torneos: TorneoDesktopItem[];
+  clips: ClipPortada[];
+  espacioClipsMb: number;
+  ir: (tab: "clips" | "planes" | "torneos") => void;
 }
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar }: Props) {
-  const [vista, setVista] = useState<Vista>("resumen");
-  const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion" });
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir }: Props) {
+  const [vista, setVista] = useState<VistaP>("resumen");
+  const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -70,6 +91,14 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
     barra = pestanas(CATEGORIAS);
   } else if (vista === "clasificacion") {
     barra = pestanas(PESTANAS_CLASIF);
+  } else if (vista === "directos") {
+    barra = pestanas([["todos", "TODOS LOS CANALES"], ["vivo", "EN VIVO"]]);
+  } else if (vista === "clips") {
+    barra = pestanas([["todos", "TODOS"], ["mis", "MIS CLIPS"], ["comunidad", "COMUNIDAD"]]);
+  } else if (vista === "torneos") {
+    barra = pestanas([["todos", "TODOS"], ["ongoing", "EN CURSO"], ["upcoming", "PRÓXIMOS"], ["finished", "HISTORIAL"]]);
+  } else if (vista === "tienda") {
+    barra = pestanas([["colecciones", "COLECCIONES"]]);
   } else {
     barra = (
       <div className="vp-tabs">
@@ -93,6 +122,12 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
               </button>
             );
           })}
+          <span className="vp-nav-sep" aria-hidden="true" />
+          {EXTRAS.map(({ id, label }) => (
+            <button key={id} type="button" className={"vp-nav-btn" + (vista === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={vista === id ? "page" : undefined}>
+              {ICONOS[id]}
+            </button>
+          ))}
         </div>
         {jugar && (
           <button type="button" className="vp-nav-btn vp-nav-jugar" onClick={jugar} title="Jugar VALORANT" aria-label="Jugar VALORANT">
@@ -115,6 +150,11 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           </div>
         </header>
 
+        {vista === "directos" ? <VistaDirectos directos={directos} ver={verDirecto} filtro={filtro} />
+        : vista === "clips" ? <VistaClips clips={clips} filtro={filtro} irClipper={() => ir("clips")} espacioMb={espacioClipsMb} />
+        : vista === "torneos" ? <VistaTorneos torneos={torneos} filtro={filtro} crear={() => openInApp("https://vants.cc/torneos/crear")} />
+        : vista === "tienda" ? <VistaTienda irPlanes={() => ir("planes")} />
+        : <>
         {!token ? (
           <div className="vp-aviso">
             <div><strong>Inicia sesión para ver tu VALORANT</strong><p>Tus partidas, agentes, mapas y rango salen de tu cuenta de VANTS con tu Riot ID vinculado.</p></div>
@@ -142,6 +182,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           irA={setVista}
           sinPestanas
         />
+        </>}
       </div>
     </div>
   );

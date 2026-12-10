@@ -481,3 +481,40 @@ export async function urlConectarYoutube(token: string): Promise<string | null> 
     return null;
   }
 }
+
+/* ── Estadísticas reales del jugador (las mismas APIs que VANTS Track en vants.cc) ── */
+
+export interface PartidaCs2 { victoria: boolean; mapa: string | null; marcador: string | null; kills: number | null; kd: number | null; adr: number | null; hs: number | null; url: string | null }
+export interface EstadCs2 { partidas: number | null; winrate: number | null; kd: number | null; hs: number | null; adr: number | null; racha: number | null; recientes: boolean[] }
+/** /int/yo: FACEIT (CS2) del jugador con sesión. */
+export interface YoFaceit {
+  faceit_vinculado: boolean;
+  faceit: {
+    jugador: { nickname: string; avatar: string | null; nivel: number | null; elo: number | null; region: string | null; url: string };
+    estadisticas: EstadCs2 | null;
+    partidas: PartidaCs2[];
+  } | null;
+}
+export interface PartidaValo { victoria: boolean; mapa: string | null; marcador: string | null; agente: string | null; kills: number; muertes: number; asistencias: number; acs: number | null }
+/** /int/progreso: VALORANT sincronizado por VantsTracker. */
+export interface ProgresoValorant {
+  activo: boolean; riot: string | null; fuente: string | null; tier: string | null; icono: string | null; rr: number | null; pico: string | null;
+  region: string | null; competitivas: number | null; victorias: number | null;
+  stats: Record<string, number | null> | null; partidas: PartidaValo[]; logros: { conseguidos: number; total: number };
+}
+
+async function getIntAuth<T>(ruta: string, token: string): Promise<T | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + ruta, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export const fetchYoFaceit = (token: string) => getIntAuth<YoFaceit>("/yo", token);
+export async function fetchProgresoValorant(token: string): Promise<ProgresoValorant | null> {
+  const p = await getIntAuth<{ valorant?: ProgresoValorant }>("/progreso", token);
+  return p?.valorant ?? null;
+}

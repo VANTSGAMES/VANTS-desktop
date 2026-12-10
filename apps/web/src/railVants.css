@@ -1,0 +1,317 @@
+/* ============================================================
+   Menú lateral, acceso y «Ayuda IA» del launcher, igual que en vants.cc
+   (client/src/index.css → .pv-rail-*, .gate-mascota y .v5-ai-fab).
+   ============================================================ */
+
+.fc-sidebar.rv-rail {
+  --rojo: #ff0d2e;
+  --gris-1: #c4c7d2;
+  --gris-2: #8b8f9e;
+  --t-fast: 140ms;
+  width: 240px;
+  padding: 10px 8px 10px 10px;
+  gap: 8px;
+  overflow: hidden;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+.rv-rail button { font-family: inherit; }
+.rv-rail svg { flex-shrink: 0; }
+
+.rv-top { display: grid; gap: 8px; flex-shrink: 0; }
+
+/* Buscador */
+.rv-buscar { position: relative; }
+.rv-buscar form {
+  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 11px; border-radius: 10px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08); color: var(--gris-2);
+}
+.rv-buscar form:focus-within { border-color: rgba(255, 13, 46, 0.5); }
+.rv-buscar input {
+  flex: 1 1 0; width: 0; min-width: 0; background: none; border: 0; outline: none;
+  color: #fff; font-size: 13px;
+}
+.rv-buscar input::placeholder { color: var(--gris-2); }
+.rv-buscar input::-webkit-search-cancel-button { display: none; }
+.rv-buscar-menu {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 70; width: 250px;
+  display: grid; gap: 2px; padding: 6px; border-radius: 12px;
+  background: #141418; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+.rv-buscar-menu button {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px;
+  background: none; border: 0; color: var(--gris-1); font-size: 13px; text-align: left; cursor: pointer;
+}
+.rv-buscar-menu button:hover { background: rgba(255, 13, 46, 0.14); color: #fff; }
+.rv-buscar-menu button svg { color: var(--rojo); }
+.rv-buscar-sep { padding: 6px 8px 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gris-2); }
+.rv-buscar-vacio { padding: 8px; font-size: 12px; color: var(--gris-2); }
+
+/* Selector de juego */
+.rv-juego { position: relative; }
+.rv-juego-btn {
+  width: 100%; height: 40px; padding: 0 10px; border-radius: 10px;
+  display: flex; align-items: center; gap: 9px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff; cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast);
+}
+.rv-juego-btn:hover { background: #212128; border-color: rgba(255, 255, 255, 0.16); }
+.rv-juego-ico {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  background: #0d0d11; border: 1px solid rgba(255, 13, 46, 0.45);
+  font-size: 8.5px; font-weight: 800; color: #ff5468; letter-spacing: 0.02em;
+}
+.rv-juego-ico.sm { width: 20px; height: 20px; font-size: 7.5px; }
+.rv-juego-nombre {
+  flex: 1; min-width: 0; text-align: left; font-family: "Teko", "Rajdhani", Inter, sans-serif;
+  font-weight: 700; font-size: 15px; letter-spacing: 0.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rv-chev { color: var(--gris-2); transition: transform var(--t-fast); flex-shrink: 0; }
+.rv-chev.open { transform: rotate(180deg); color: #fff; }
+.rv-chev.ml-auto { margin-left: auto; }
+.rv-juego-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 65;
+  display: grid; gap: 2px; padding: 6px; border-radius: 12px;
+  background: #141418; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+.rv-juego-menu button {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px;
+  background: none; border: 0; color: var(--gris-1); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.rv-juego-menu button:hover, .rv-juego-menu button.activo { background: rgba(255, 13, 46, 0.14); color: #fff; }
+
+/* Zona central con tarjetas */
+.rv-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; gap: 8px; padding-right: 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.rv-scroll::-webkit-scrollbar { width: 4px; }
+.rv-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+.rv-card {
+  flex-shrink: 0; border-radius: 11px; padding: 8px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: border-color var(--t-fast);
+}
+.rv-card.activo-card { border-color: rgba(255, 13, 46, 0.3); }
+
+.rv-play {
+  background: linear-gradient(180deg, rgba(255, 13, 46, 0.08) 0%, #1a1a1f 36%);
+  border-color: rgba(255, 13, 46, 0.24);
+}
+.rv-play-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 2px 4px 8px; margin-bottom: 6px; border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.rv-play-title {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 800; font-size: 19px;
+  letter-spacing: 0.08em; color: #fff; line-height: 1;
+}
+.rv-play-title:hover { color: var(--rojo); }
+.rv-rank-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; cursor: pointer;
+  background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px; font-weight: 700; color: var(--gris-1); max-width: 116px;
+}
+.rv-rank-pill:hover { border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+.rv-rank-pill span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-rank-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.rv-list { display: grid; gap: 2px; }
+.rv-link {
+  position: relative; display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 7px 8px; border-radius: 8px; background: none; border: 0; cursor: pointer; text-align: left;
+  color: var(--gris-1); font-size: 13.5px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.rv-link > span:not(.rv-pill) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rv-link svg { color: var(--gris-2); transition: color var(--t-fast); }
+.rv-link:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.rv-link:hover svg { color: #fff; }
+.rv-link.activo { background: rgba(255, 13, 46, 0.16); color: #fff; box-shadow: inset 2.5px 0 0 var(--rojo); }
+.rv-link.activo svg { color: var(--rojo); }
+
+.rv-pill {
+  margin-left: auto; flex-shrink: 0; padding: 1px 6px; border-radius: 999px;
+  background: var(--rojo); color: #fff;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; font-weight: 800; letter-spacing: 0.06em;
+}
+.rv-pill.subtle { background: rgba(255, 255, 255, 0.08); color: var(--gris-1); border: 1px solid rgba(255, 255, 255, 0.1); }
+
+/* Filas desplegables */
+.rv-row-head { display: flex; align-items: center; gap: 4px; }
+.rv-single, .rv-group-btn {
+  flex: 1; width: 100%; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  color: var(--gris-1); font-size: 13.5px; font-weight: 600;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.rv-group-btn { font-weight: 700; }
+.rv-single svg, .rv-group-btn > svg:first-child { color: var(--gris-2); }
+.rv-single:hover, .rv-single.activo, .rv-group-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.rv-single.activo svg { color: var(--rojo); }
+.rv-expand-btn {
+  width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0;
+  background: transparent; border: 0; color: var(--gris-2); cursor: pointer;
+}
+.rv-expand-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.rv-live {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(255, 13, 46, 0.16); color: #ff5468; font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+}
+.rv-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff1f3d; box-shadow: 0 0 6px #ff1f3d; }
+.rv-sublist { display: grid; gap: 2px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.rv-sublink {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 7px;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  color: var(--gris-2); font-size: 12.5px; font-weight: 600;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.rv-sublink svg { opacity: 0.85; }
+.rv-sublink:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.rv-sublink.activo { background: rgba(255, 13, 46, 0.14); color: #fff; }
+.rv-sublink.activo svg { color: var(--rojo); opacity: 1; }
+
+/* Tarjeta Equipo */
+.rv-team { padding: 0; overflow: hidden; }
+.rv-team-main {
+  width: 100%; display: grid; justify-items: center; gap: 4px; padding: 14px 10px 12px;
+  background: none; border: 0; cursor: pointer; text-align: center; color: #fff; transition: background var(--t-fast);
+}
+.rv-team-main:hover { background: rgba(255, 13, 46, 0.08); }
+.rv-team-plus {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 2px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+.rv-team-main:hover .rv-team-plus { background: var(--rojo); border-color: var(--rojo); }
+.rv-team-main strong { font-size: 13.5px; font-weight: 700; line-height: 1.1; }
+.rv-team-main small { font-size: 11.5px; color: var(--gris-2); line-height: 1.2; }
+.rv-team-foot {
+  width: 100%; display: block; text-align: center; padding: 7px 10px; cursor: pointer;
+  background: none; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11.5px; font-weight: 600; color: var(--gris-2); transition: color var(--t-fast), background var(--t-fast);
+}
+.rv-team-foot:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+
+/* Pie fijo */
+.rv-foot { flex-shrink: 0; border-radius: 11px; overflow: hidden; background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08); }
+.rv-foot-main { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px; }
+.rv-shop {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px;
+  background: none; border: 0; cursor: pointer; color: #fff; font-size: 13.5px; font-weight: 700;
+  transition: background var(--t-fast);
+}
+.rv-shop svg { color: var(--gris-1); }
+.rv-shop:hover, .rv-shop.activo { background: rgba(255, 255, 255, 0.06); }
+.rv-shop.activo svg { color: var(--rojo); }
+.rv-pro {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 8px; border: 0; cursor: pointer;
+  background: linear-gradient(180deg, #ff1738, #c80a26); color: #fff;
+  font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.07em;
+  box-shadow: 0 4px 14px rgba(255, 13, 46, 0.35); transition: filter var(--t-fast);
+}
+.rv-pro:hover, .rv-pro.activo { filter: brightness(1.12); }
+.rv-foot-sub { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.rv-foot-sub button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px;
+  background: none; border: 0; cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--gris-2);
+  transition: color var(--t-fast), background var(--t-fast);
+}
+.rv-foot-sub button + button { border-left: 1px solid rgba(255, 255, 255, 0.06); }
+.rv-foot-sub button:hover, .rv-foot-sub button.activo { color: #fff; background: rgba(255, 255, 255, 0.04); }
+
+.rv-rail button:focus-visible { outline: 2px solid #ff1f3d; outline-offset: 1px; }
+
+/* Perfil en la barra superior (como la cabecera de vants.cc) */
+.rv-tb-perfil {
+  -webkit-app-region: no-drag;
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 3px; margin-right: 6px;
+  border-radius: 999px; cursor: pointer; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff; font-family: inherit;
+}
+.rv-tb-perfil:hover { border-color: rgba(255, 31, 61, 0.5); }
+.rv-tb-av {
+  position: relative; width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; background: #0d0d11; border: 1.5px solid #ff1f3d;
+}
+.rv-tb-av img.foto { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.rv-tb-av img.logo { width: 14px; height: 14px; object-fit: contain; }
+.rv-tb-online { position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; border: 2px solid #0c0c0f; }
+.rv-tb-txt { display: grid; line-height: 1.05; text-align: left; min-width: 0; }
+.rv-tb-txt strong { font-size: 12px; font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-tb-txt small { font-size: 10px; color: #8b8f9e; }
+
+/* Botón flotante «Ayuda IA» */
+.rv-ai-fab {
+  position: fixed; right: 22px; bottom: 22px; z-index: 60;
+  display: inline-flex; align-items: center; background: transparent; border: 0; padding: 0; cursor: pointer;
+  transition: transform 140ms ease;
+}
+.rv-ai-fab:hover { transform: scale(1.04); }
+.rv-ai-fab:focus-visible { outline: 2px solid #ff1f3d; outline-offset: 4px; border-radius: 999px; }
+.rv-ai-fab-orb {
+  position: relative; z-index: 2; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center;
+  background: radial-gradient(circle at 42% 35%, #23121a, #09090e 76%); border: 2px solid #ff1f3d;
+  box-shadow: 0 0 22px rgba(255, 20, 56, 0.6), inset 0 0 12px rgba(255, 20, 56, 0.28);
+}
+.rv-ai-fab-orb img { width: 26px; height: 26px; object-fit: contain; }
+.rv-ai-fab-pill {
+  position: relative; z-index: 1; margin-left: -16px; padding: 10px 18px 10px 26px; border-radius: 999px;
+  background: linear-gradient(180deg, #171219, #0c0a10); border: 1.5px solid rgba(255, 31, 61, 0.78); color: #fff;
+  font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 19, 54, 0.35);
+}
+
+/* Pantalla de acceso con la mascota (como el modal de vants.cc) */
+.lg-card {
+  position: relative; z-index: 2; width: min(448px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  border-radius: 16px; background: #0d0d10; border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 2px 0 #ff1f3d;
+  color: #fff; text-align: left;
+}
+.lg-mascota { position: relative; height: 170px; overflow: hidden; border-bottom: 1px solid rgba(255, 31, 61, 0.35); }
+.lg-mascota img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; animation: lg-flotar 6s ease-in-out infinite; }
+.lg-mascota::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #0d0d10 100%); }
+@keyframes lg-flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.lg-cuerpo { display: grid; gap: 22px; padding: 10px 30px 28px; }
+.lg-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lg-marca { display: inline-flex; align-items: center; gap: 10px; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.14em; }
+.lg-marca img { width: 28px; height: 28px; object-fit: contain; }
+.lg-marca em { font-style: normal; font-weight: 600; color: #8b8f9e; }
+.lg-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #8b8f9e; }
+.lg-eyebrow::before { content: ""; width: 22px; height: 2px; background: #ff1f3d; }
+.lg-textos { display: grid; gap: 8px; }
+.lg-textos h2 { margin: 0; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 800; font-size: 30px; line-height: 1.02; text-transform: uppercase; }
+.lg-textos h2 span { color: #ff1f3d; }
+.lg-textos p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #a7abb8; }
+.lg-botones { display: grid; gap: 10px; }
+.lg-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 46px; border-radius: 10px;
+  cursor: pointer; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: filter 140ms ease, border-color 140ms ease;
+}
+.lg-btn-rojo { border: 0; color: #fff; background: linear-gradient(180deg, #ff2a47, #e3102f); box-shadow: 0 8px 24px rgba(255, 31, 61, 0.4); }
+.lg-btn-rojo:hover { filter: brightness(1.1); }
+.lg-btn-sec { color: #fff; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.14); }
+.lg-btn-sec:hover { border-color: rgba(255, 31, 61, 0.6); }
+.lg-btn:focus-visible, .lg-pie button:focus-visible { outline: 2px solid #ff1f3d; outline-offset: 2px; }
+.lg-pie {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 12px;
+}
+.lg-pie button { background: none; border: 0; padding: 0; cursor: pointer; color: #8b8f9e; font: inherit; }
+.lg-pie button:hover { color: #fff; }
+.lg-invitado { text-decoration: underline; text-underline-offset: 3px; }
+.lg-legal { display: inline-flex; gap: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-mascota img { animation: none; }
+  .rv-ai-fab, .rv-link, .rv-chev { transition: none; }
+}
+
+/* Accesos a VANTS Track al pie del selector de juego (como en vants.cc) */
+.rv-juego-menu .rv-juego-track { margin-top: 2px; color: var(--gris-2); font-size: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0 0 8px 8px; }
+.rv-juego-menu .rv-juego-track + .rv-juego-track { margin-top: 0; border-top: 0; }
+.rv-juego-menu .rv-juego-track svg { color: var(--rojo); }

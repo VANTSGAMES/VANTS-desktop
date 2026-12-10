@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
+import { PanelInicio } from "./components/PanelInicio";
+import { RailVants } from "./components/RailVants";
+import { MisEstadisticas } from "./components/MisEstadisticas";
 import { LoginGate } from "./components/LoginGate";
 import { LegalConsent, LegalPanel } from "./components/LegalPanel";
 import { legalAceptado, registrarAceptacion } from "./lib/legal";
@@ -645,6 +648,7 @@ export function App() {
     }
   });
   // Check-in de VANTS Shield: torneo para el que el jugador activó el heartbeat (no se guarda entre arranques).
+  const [iaPregunta, setIaPregunta] = useState<{ texto: string; n: number } | null>(null);
   const [torneoShield, setTorneoShield] = useState<{ slug: string; nombre: string } | null>(null);
   const [torneoShieldSel, setTorneoShieldSel] = useState("");
   // Términos y Privacidad de vants.cc: se aceptan una vez por versión y equipo, antes del login.
@@ -1391,25 +1395,24 @@ export function App() {
   const currentXp = perfilActivo?.xp ?? 0;
   const viewingOtherPlayer = Boolean(perfilActivo && (!myPid || perfilActivo.pid !== myPid));
 
-  const activeGameMeta = {
-    cs2: { label: "CS2", name: "Counter-Strike 2" },
-    valorant: { label: "VAL", name: "VALORANT" },
-    fortnite: { label: "FN", name: "Fortnite" },
-    lol: { label: "LOL", name: "League of Legends" },
-    warzone: { label: "WZ", name: "Warzone" },
-  }[activeGame];
-
-  const cycleActiveGame = () => {
-    const order: Array<"cs2" | "valorant" | "fortnite" | "lol" | "warzone"> = ["cs2", "valorant", "fortnite", "lol", "warzone"];
-    const next = order[(order.indexOf(activeGame) + 1) % order.length];
-    setActiveGame(next);
-  };
-
   const openTorneosCount = torneos.filter((t) => t.estado === "upcoming" || t.estado === "ongoing").length;
   const rangoActual = rangoDeXp(currentXp);
   /** XP propia (aunque se esté viendo el perfil de otro jugador). */
   const miXp = viewingOtherPlayer ? (jugadores.find((j) => j.pid === myPid)?.xp ?? 0) : currentXp;
   const miRango = rangoDeXp(miXp);
+  /** Nick propio para el saludo del Inicio. */
+  const miNick = (
+    (myPid && jugadores.find((j) => j.pid === myPid)?.nick) ||
+    (!viewingOtherPlayer && perfilActivo?.nick) ||
+    session?.user.name ||
+    "Jugador"
+  ).toUpperCase();
+  /** Abre VANTS IA y, si se da, le envía la pregunta. */
+  const abrirIA = (pregunta?: string) => {
+    const q = (pregunta || "").trim();
+    if (q) setIaPregunta((p) => ({ texto: q, n: (p?.n ?? 0) + 1 }));
+    navigateTab("ia");
+  };
 
   return (
     <div className="vants-shell">
@@ -1470,6 +1473,22 @@ export function App() {
         </div>
 
         <div className="fc-tb-right">
+          <button
+            type="button"
+            className="rv-tb-perfil"
+            onClick={() => (session ? navigateTab("perfil") : setShowLoginGate(true))}
+            title={session ? "Ver mi perfil" : "Iniciar sesión"}
+            data-testid="titlebar-perfil"
+          >
+            <span className="rv-tb-av">
+              <img src={session?.user.picture || "./brand/vants-mark.png"} alt="" className={session?.user.picture ? "foto" : "logo"} />
+              <i className="rv-tb-online" aria-hidden="true" />
+            </span>
+            <span className="rv-tb-txt">
+              <strong>{session ? session.user.name : "Invitado"}</strong>
+              <small style={{ color: session ? miRango.actual.color : undefined }}>{session ? miRango.actual.nombre : "Entrar"}</small>
+            </span>
+          </button>
           {updateMsg && (
             <button type="button" className="fc-tb-update" onClick={() => void desktop?.installUpdate()}>
               {updateMsg}
@@ -1517,322 +1536,59 @@ export function App() {
       </div>
 
       <div className="vants-body">
-        {/* ── Sidebar Izquierda Permanente estilo FACEIT Desktop (228px) ── */}
-        <aside className="fc-sidebar" aria-label="Navegación principal" data-testid="vants-sidebar">
-          {/* Fila superior: Logo VANTS + Buscar + Shield + Juego activo */}
-          <div className="fc-sb-top">
-            <button type="button" className="fc-sb-logo-btn" onClick={() => navigateTab("inicio")} title="VANTS Inicio">
-              <img src="./brand/vants-mark.png" alt="VANTS" />
-            </button>
-            <div className="fc-sb-top-icons">
-              <button type="button" className="fc-sb-mini-btn" title="Buscar en VANTS" onClick={() => navigateTab("ranking")}>
-                <IconSearch size={14} />
-              </button>
-              <button
-                type="button"
-                className="fc-sb-mini-btn"
-                title={shieldReport?.status === "flagged" ? "VANTS Shield: revisar" : "VANTS Shield activo"}
-                onClick={() => navigateTab("shield")}
-              >
-                <IconShield size={14} style={{ color: shieldReport?.status === "flagged" ? "#ff2946" : "#22c55e" }} />
-              </button>
-              <button type="button" className="fc-sb-game-chip" onClick={cycleActiveGame} title={`Juego activo: ${activeGameMeta.name} (clic para cambiar)`}>
-                {activeGameMeta.label}
-              </button>
-            </div>
-          </div>
-
-          {/* Menú principal (diseño «Panel VANTS») */}
-          <nav className="fc-sb-group pv-sb-menu" aria-label="Menú">
-            <button type="button" className={`fc-sb-item ${tab === "inicio" ? "active" : ""}`} onClick={() => navigateTab("inicio")}>
-              <span className="fc-sb-item-left">
-                <IconHome size={16} />
-                <span>
-                  Resumen
-                  <span className="fc-sb-item-sub">Temporada S4</span>
-                </span>
-              </span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "ranking" ? "active" : ""}`} onClick={() => navigateTab("ranking")}>
-              <span className="fc-sb-item-left">
-                <IconPulse size={16} />
-                <span>Estadísticas</span>
-              </span>
-              <span className="fc-form-dots" aria-hidden="true">
-                <i /><i /><i /><i /><i className="l" />
-              </span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "torneos" ? "active" : ""}`} onClick={() => navigateTab("torneos")}>
-              <span className="fc-sb-item-left">
-                <IconTrophy size={16} />
-                <span>Torneos</span>
-              </span>
-              {openTorneosCount > 0 && <span className="fc-sb-pill">{openTorneosCount}</span>}
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "clips" ? "active" : ""}`} onClick={() => navigateTab("clips")}>
-              <span className="fc-sb-item-left">
-                <IconClapper size={16} />
-                <span>Clips y media</span>
-              </span>
-              <span className="fc-sb-pill">{localClips.length || clipsComunidad.length || 0}</span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "lfg" ? "active" : ""}`} onClick={() => navigateTab("lfg")}>
-              <span className="fc-sb-item-left">
-                <IconUsers size={16} />
-                <span>
-                  Comunidad
-                  <span className="fc-sb-item-sub">Scrims y buscar equipo</span>
-                </span>
-              </span>
-              <span className="fc-sb-online-count" title="Jugadores en la comunidad">
-                <span>{jugadores.length}</span>
-                <span className="fc-green-dot" />
-              </span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "tienda" ? "active" : ""}`} onClick={() => navigateTab("tienda")}>
-              <span className="fc-sb-item-left">
-                <IconStar size={16} />
-                <span>Marketplace</span>
-              </span>
-              <span className="fc-sb-pill red">PRONTO</span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "ia" ? "active" : ""}`} onClick={() => navigateTab("ia")}>
-              <span className="fc-sb-item-left">
-                <IconHeadset size={16} />
-                <span>
-                  Soporte 24/7
-                  <span className="fc-sb-item-sub">VANTS IA</span>
-                </span>
-              </span>
-              <span className="fc-sb-pill">IA</span>
-            </button>
-          </nav>
-
-          {/* Herramientas del PC */}
-          <div className="fc-sb-group">
-            <div className="fc-sb-group-head">
-              <span>Herramientas</span>
-              <small>{activeGameMeta.label}</small>
-            </div>
-            <button type="button" className={`fc-sb-item ${tab === "juegos" ? "active" : ""}`} onClick={() => navigateTab("juegos")}>
-              <span className="fc-sb-item-left">
-                <IconGamepad size={15} />
-                <span>Biblioteca PC</span>
-              </span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "directos" ? "active" : ""}`} onClick={() => navigateTab("directos")}>
-              <span className="fc-sb-item-left">
-                <IconLiveDot size={14} />
-                <span>Directos</span>
-              </span>
-              {vivos.length > 0 && <span className="fc-sb-pill red">{vivos.length}</span>}
-            </button>
-            {isPc && (
-              <button type="button" className={`fc-sb-item ${tab === "shield" ? "active" : ""}`} onClick={() => navigateTab("shield")}>
-                <span className="fc-sb-item-left">
-                  <IconShield size={15} />
-                  <span>VANTS Shield</span>
-                </span>
-                <span className={`fc-sb-pill ${shieldReport?.status === "flagged" ? "red" : "ok"}`}>
-                  {shieldReport?.status === "flagged" ? "!" : "OK"}
-                </span>
-              </button>
-            )}
-            <button type="button" className={`fc-sb-item ${tab === "legal" ? "active" : ""}`} onClick={() => navigateTab("legal")}>
-              <span className="fc-sb-item-left">
-                <IconShield size={15} style={{ color: "#9ba0af" }} />
-                <span>Legal y privacidad</span>
-              </span>
-            </button>
-          </div>
-
-          {/* Pie: rango actual + perfil del jugador */}
-          <div className="fc-sb-footer">
-            <button
-              type="button"
-              className="pv-sb-rango"
-              data-testid="sidebar-rango"
-              style={{ "--rango": session ? miRango.actual.color : "#8d949e" } as CSSProperties}
-              onClick={() => (session ? navigateTab("perfil") : setShowLoginGate(true))}
-              title={session ? "Ver mi perfil y mis rangos" : "Inicia sesión para ver tu rango"}
-            >
-              <span className="pv-sb-rango-t">Rango actual</span>
-              <span className="pv-sb-rango-fila">
-                <Emblema code={session ? miRango.actual.code : "RANGO HIERRO"} size={44} bloqueado={!session} titulo={session ? `Rango ${miRango.actual.nombre}` : "Sin rango"} />
-                <span className="pv-sb-rango-txt">
-                  <strong>{session ? miRango.actual.nombre : "Sin rango"}</strong>
-                  <small>{session ? `${miXp.toLocaleString("es-VE")} XP` : "Inicia sesión"}</small>
-                </span>
-              </span>
-              {session && (
-                <>
-                  <span className="pv-sb-barra" aria-hidden="true">
-                    <i style={{ width: `${Math.max(4, Math.round(miRango.progreso * 100))}%` }} />
-                  </span>
-                  <small className="pv-sb-rango-sig">
-                    {miRango.siguiente ? `${miRango.faltan.toLocaleString("es-VE")} XP para ${miRango.siguiente.nombre}` : "Rango máximo"}
-                  </small>
-                </>
-              )}
-            </button>
-
-            <div className="fc-sb-profile">
-              <button
-                type="button"
-                className="fc-sb-profile-btn"
-                onClick={() => (session ? navigateTab("perfil") : setShowLoginGate(true))}
-              >
-                <span className="fc-sb-av">
-                  {session?.user.picture ? (
-                    <img src={session.user.picture} alt={session.user.name} className="photo" />
-                  ) : (
-                    <img src="./brand/vants-mark.png" alt="VANTS" className="logo" />
-                  )}
-                </span>
-                <span style={{ minWidth: 0 }}>
-                  <div className="fc-sb-nick">{session ? session.user.name : "Invitado"}</div>
-                  <div className="fc-sb-status">
-                    <span className="fc-green-dot" />
-                    <span>{offline ? "Caché" : "En línea"}</span>
-                  </div>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="fc-sb-pro-btn"
-                onClick={() => (session ? navigateTab("planes") : setShowLoginGate(true))}
-              >
-                {session ? "PRO" : "ENTRAR"}
-              </button>
-            </div>
-          </div>
-        </aside>
+        {/* ── Menú lateral igual que el de vants.cc con sesión ── */}
+        <RailVants
+          tab={tab}
+          ir={navigateTab}
+          conSesion={Boolean(session)}
+          rangoNombre={session ? miRango.actual.nombre : null}
+          rangoColor={session ? miRango.actual.color : null}
+          juego={activeGame}
+          cambiarJuego={setActiveGame}
+          torneosAbiertos={openTorneosCount}
+          clips={localClips.length || clipsComunidad.length || 0}
+          enVivo={vivos.length}
+          isPc={isPc}
+          shieldAlerta={shieldReport?.status === "flagged"}
+          jugadores={jugadores}
+          verJugador={(pid) => {
+            void cargarPerfilPorPid(pid);
+            navigateTab("perfil");
+          }}
+          entrar={() => setShowLoginGate(true)}
+        />
 
         {/* ── Lienzo Principal ── */}
         <main className="vants-main">
+          {tab !== "ia" && (
+            <button type="button" className="rv-ai-fab" onClick={() => abrirIA()} aria-label="Abrir VANTS IA" data-testid="fab-ayuda-ia">
+              <span className="rv-ai-fab-orb" aria-hidden="true">
+                <img src="./brand/vants-mark.png" alt="" />
+              </span>
+              <span className="rv-ai-fab-pill">Ayuda IA</span>
+            </button>
+          )}
           <div className="vants-container">
             {/* ==================== INICIO (HUB ESTILO FACEIT DESKTOP) ==================== */}
             {tab === "inicio" && (
               <div className="fc-hub" data-testid="vants-faceit-hub">
-                {/* 1) Banner Superior Promo VANTS PRO */}
-                <section className="fc-promo-banner">
-                  <img src="./img/ui/hero-vants.jpg" alt="" className="fc-promo-bg" aria-hidden="true" />
-                  <div className="fc-promo-scrim" aria-hidden="true" />
-                  <div className="fc-promo-copy">
-                    <h1>
-                      Mejora cada partida con VANTS <span>PRO</span>
-                    </h1>
-                    <p>Torneos verificados · VANTS Clipper GPU Instant Replay · Insignias 3D y recompensas</p>
-                    <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
-                      <button type="button" className="fc-btn-red" onClick={() => navigateTab("planes")}>
-                        EXPLORAR PLANES
-                      </button>
-                      <button type="button" className="fc-btn-ghost" onClick={() => navigateTab("clips")}>
-                        Abrir VANTS Clipper
-                      </button>
-                    </div>
-                  </div>
-                </section>
-
-                {/* 2) Panel Central PLAY + 3 Tarjetas de Acción Carmesí + Resumen Rango */}
-                <section className="fc-play-panel">
-                  <div className="fc-play-left">
-                    <div className="fc-play-meta-strip">
-                      <span className="fc-meta-chip">
-                        <span>RANGO VANTS</span>
-                        <strong style={{ color: rangoActual.actual.color }}>{rangoActual.actual.nombre}</strong>
-                      </span>
-                      <span className="fc-meta-chip">
-                        <span>VANTS SHIELD</span>
-                        <strong style={{ color: shieldReport?.status === "flagged" ? "#ff2946" : "#4ade80" }}>
-                          {shieldReport?.status === "flagged" ? "REVISAR" : "VERIFICADO"}
-                        </strong>
-                      </span>
-                      <span className="fc-meta-chip">
-                        <span>JUEGO ACTIVO</span>
-                        <strong>{activeGameMeta.name}</strong>
-                      </span>
-                    </div>
-
-                    <div className="fc-action-cards3">
-                      <button type="button" className="fc-action-card" onClick={() => navigateTab("lfg")}>
-                        <div className="fc-action-card-top">
-                          <span className="fc-action-orb">
-                            <IconCrosshair size={30} style={{ color: "#ff2946" }} />
-                          </span>
-                        </div>
-                        <div className="fc-action-card-foot">
-                          <strong>Emparejamiento &amp; LFG</strong>
-                          <span>{lfgListings.length > 0 ? `${lfgListings.length} anuncios activos` : "Buscar equipo o scrim"}</span>
-                        </div>
-                      </button>
-
-                      <button type="button" className="fc-action-card" onClick={() => navigateTab("ranking")}>
-                        <div className="fc-action-card-top green">
-                          <span className="fc-action-orb">
-                            <IconStar size={30} style={{ color: "#2ee58d" }} />
-                          </span>
-                        </div>
-                        <div className="fc-action-card-foot">
-                          <strong>Rankeds VANTS</strong>
-                          <span>Temporada S4 · 9 rangos</span>
-                        </div>
-                      </button>
-
-                      <button type="button" className="fc-action-card" onClick={() => navigateTab("torneos")}>
-                        <div className="fc-action-card-top">
-                          <span className="fc-action-orb">
-                            <IconTrophy size={30} style={{ color: "#f5c044" }} />
-                          </span>
-                        </div>
-                        <div className="fc-action-card-foot">
-                          <strong>Torneos</strong>
-                          <span>{openTorneosCount > 0 ? `${openTorneosCount} abiertos en el circuito` : "Ver calendario oficial"}</span>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Columna derecha de Rango (estilo FACEIT) */}
-                  <aside className="fc-rank-aside">
-                    <div className="fc-rank-aside-head">
-                      <strong>Rango</strong>
-                      <button type="button" onClick={() => navigateTab("ranking")}>VER TODO ›</button>
-                    </div>
-                    <div style={{ fontSize: 12, color: "#9ba0af" }}>
-                      {rangoActual.actual.nombre} · {currentXp.toLocaleString("es-VE")} XP
-                    </div>
-                    <div style={{ height: 6, borderRadius: 999, background: "#0b0b10", overflow: "hidden" }}>
-                      <div
-                        style={{
-                          width: `${Math.round(rangoActual.progreso * 100)}%`,
-                          height: "100%",
-                          background: `linear-gradient(90deg, #ff1f3d, ${rangoActual.actual.color})`,
-                        }}
-                      />
-                    </div>
-                    <div style={{ fontSize: 11.5, color: "#7f8494", marginTop: 4 }}>
-                      {topPlayer ? (
-                        <>
-                          Líder actual: <strong style={{ color: "#fff" }}>{topPlayer.nick}</strong> ({topPlayer.xp.toLocaleString("es-VE")} XP)
-                        </>
-                      ) : (
-                        "Compite en torneos para subir en la tabla oficial."
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="fc-btn-ghost"
-                      style={{ marginTop: "auto", width: "100%" }}
-                      onClick={() => {
-                        const match = PC_GAMES.find((g) => g.id === activeGame) || PC_GAMES[0];
-                        if (match) void handleLaunchGame(match);
-                      }}
-                    >
-                      Lanzar {activeGameMeta.name} →
-                    </button>
-                  </aside>
-                </section>
+                {/* Panel VANTS (igual que la portada de vants.cc con sesión) */}
+                <PanelInicio
+                  nick={miNick}
+                  conSesion={Boolean(session)}
+                  xp={session ? miXp : null}
+                  cifras={{
+                    jugadores: jugadores.length || null,
+                    torneos: torneos.length || null,
+                    equipos: equipos.length || null,
+                    enDirecto: vivos.length,
+                  }}
+                  cargando={loading}
+                  torneos={torneos}
+                  ir={navigateTab}
+                  preguntarIA={abrirIA}
+                  entrar={() => setShowLoginGate(true)}
+                />
 
                 {/* 3) Bento Inferior de 3 Columnas: Últimos Clips · Streams en Vivo · Tienda & Circuito */}
                 <div className="fc-bento3">
@@ -2732,6 +2488,7 @@ export function App() {
             {/* ==================== RANKING & EQUIPOS ==================== */}
             {tab === "ranking" && (
               <>
+                <MisEstadisticas token={session?.token ?? null} nick={miNick} entrar={() => setShowLoginGate(true)} />
                 <div className="section-head">
                   <div className="section-head-titles">
                     <div className="eyebrow">CLASIFICACIÓN OFICIAL</div>
@@ -3655,7 +3412,7 @@ export function App() {
             )}
 
             {/* ==================== VANTS IA ==================== */}
-            {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} />}
+            {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} pregunta={iaPregunta} />}
 
             {/* ==================== LEGAL Y PRIVACIDAD ==================== */}
             {tab === "legal" && (

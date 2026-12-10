@@ -8,8 +8,8 @@ interface LoginGateProps {
 }
 
 /**
- * Pantalla de acceso minimalista estilo cliente competitivo PC (FACEIT Desktop → VANTS):
- * - Fondo obsidiana puro con logo VANTS PNG y botón principal carmesí.
+ * Pantalla de acceso igual que la de vants.cc: tarjeta con la mascota (águila), «Inicia sesión para entrar a VANTS»
+ * y botón principal carmesí.
  * - Flujo de acceso por código Email OTP dentro de la app + transición animada de logo.
  * - Acceso «Explorar sin cuenta» siempre visible (cumple política Microsoft Store sin login obligatorio).
  */
@@ -69,34 +69,59 @@ export function LoginGate({ onSuccess, onContinueGuest, onCloseWindow }: LoginGa
       )}
 
       {step === "welcome" && (
-        <div className="fc-login-center">
-          <div className="fc-login-brand">
-            <img src="./brand/vants-mark.png" alt="VANTS" className="fc-login-logo" />
-            <div className="fc-login-wordmark">
-              VANT<span>S</span>
+        <div className="lg-card" role="dialog" aria-modal="true" aria-labelledby="lg-titulo">
+          <div className="lg-mascota" aria-hidden="true">
+            <img src="./img/mascota.webp" alt="" />
+          </div>
+          <div className="lg-cuerpo">
+            <div className="lg-cab">
+              <span className="lg-marca">
+                <img src="./brand/vants-mark.png" alt="" />
+                <span>VANTS<em> GAMES</em></span>
+              </span>
+              <span className="lg-eyebrow">Acceso</span>
+            </div>
+
+            <div className="lg-textos">
+              <h2 id="lg-titulo">
+                Inicia sesión para entrar a <span>VANTS</span>
+              </h2>
+              <p>
+                Conecta tu cuenta para acceder a tu perfil de jugador, clips privados, torneos, planes, tienda y estadísticas del circuito.
+              </p>
+            </div>
+
+            <div className="lg-botones">
+              <button
+                type="button"
+                className="lg-btn lg-btn-rojo"
+                onClick={() => setStep("email")}
+                data-testid="login-gate-start"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                  <path d="M4 6h16v12H4z M4 7l8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>Continuar con tu correo</span>
+              </button>
+              <button
+                type="button"
+                className="lg-btn lg-btn-sec"
+                onClick={() => openInApp("https://vants.cc/registro")}
+              >
+                <span>Crear cuenta en vants.cc</span>
+              </button>
+            </div>
+
+            <div className="lg-pie">
+              <button type="button" className="lg-invitado" onClick={onContinueGuest} data-testid="login-gate-guest">
+                Explorar sin cuenta
+              </button>
+              <span className="lg-legal">
+                <button type="button" onClick={() => openInApp("https://vants.cc/privacidad")}>Privacidad</button>
+                <button type="button" onClick={() => openInApp("https://vants.cc/terminos")}>Términos</button>
+              </span>
             </div>
           </div>
-
-          <button
-            type="button"
-            className="fc-login-primary-btn"
-            onClick={() => setStep("email")}
-            data-testid="login-gate-start"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>Iniciar sesión con VANTS</span>
-          </button>
-
-          <button
-            type="button"
-            className="fc-login-guest-link"
-            onClick={onContinueGuest}
-            data-testid="login-gate-guest"
-          >
-            Explorar como invitado →
-          </button>
         </div>
       )}
 

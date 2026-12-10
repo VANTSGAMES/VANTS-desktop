@@ -76,10 +76,10 @@ jobs:
     if: inputs.winget
     runs-on: windows-latest
     steps:
-      - name: Enviar a microsoft/winget-pkgs (VANTSGAMES.Banter)
+      - name: Enviar a microsoft/winget-pkgs (VANTSGAMES.VANTS)
         uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: VANTSGAMES.Banter
+          identifier: VANTSGAMES.VANTS
           release-repository: feispla/Vants-Releases
           release-tag: ${{ needs.espejo.outputs.ultima }}
           token: ${{ secrets.WINGET_GITHUB_TOKEN }}

@@ -1,7 +1,7 @@
 import { Emblema, EmblemaRangoXp, TarjetaRango, VisorEmblema3D } from "./components/Rangos";
 import { rangoDeXp } from "./lib/rangos";
 import { useMiniaturasClips, claveMiniatura } from "./lib/clipThumbs";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
@@ -1407,6 +1407,9 @@ export function App() {
 
   const openTorneosCount = torneos.filter((t) => t.estado === "upcoming" || t.estado === "ongoing").length;
   const rangoActual = rangoDeXp(currentXp);
+  /** XP propia (aunque se esté viendo el perfil de otro jugador). */
+  const miXp = viewingOtherPlayer ? (jugadores.find((j) => j.pid === myPid)?.xp ?? 0) : currentXp;
+  const miRango = rangoDeXp(miXp);
 
   return (
     <div className="vants-shell">
@@ -1539,72 +1542,83 @@ export function App() {
             </div>
           </div>
 
-          {/* Comunidad / Jugadores conectados */}
-          <button type="button" className="fc-sb-friends" onClick={() => navigateTab("ranking")}>
-            <span className="fc-sb-item-left">
-              <IconUsers size={14} />
-              <span>Comunidad</span>
-            </span>
-            <span className="fc-sb-online-count">
-              <span>{jugadores.length}</span>
-              <span className="fc-green-dot" />
-            </span>
-          </button>
-
-          {/* Grupo PLAY / JUGAR */}
-          <div className="fc-sb-group">
-            <div className="fc-sb-group-head">
-              <span>PLAY</span>
-              <small>{activeGameMeta.label}</small>
-            </div>
+          {/* Menú principal (diseño «Panel VANTS») */}
+          <nav className="fc-sb-group pv-sb-menu" aria-label="Menú">
             <button type="button" className={`fc-sb-item ${tab === "inicio" ? "active" : ""}`} onClick={() => navigateTab("inicio")}>
               <span className="fc-sb-item-left">
-                <IconHome size={15} />
+                <IconHome size={16} />
                 <span>
-                  Inicio
+                  Resumen
                   <span className="fc-sb-item-sub">Temporada S4</span>
                 </span>
               </span>
             </button>
-            <button type="button" className={`fc-sb-item ${tab === "torneos" ? "active" : ""}`} onClick={() => navigateTab("torneos")}>
-              <span className="fc-sb-item-left">
-                <IconTrophy size={15} />
-                <span>Torneos</span>
-              </span>
-              {openTorneosCount > 0 && <span className="fc-sb-pill">{openTorneosCount}</span>}
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "lfg" ? "active" : ""}`} onClick={() => navigateTab("lfg")}>
-              <span className="fc-sb-item-left">
-                <IconCrosshair size={15} />
-                <span>Scrims &amp; LFG</span>
-              </span>
-              <span className="fc-sb-pill red">LIVE</span>
-            </button>
-            <button type="button" className={`fc-sb-item ${tab === "juegos" ? "active" : ""}`} onClick={() => navigateTab("juegos")}>
-              <span className="fc-sb-item-left">
-                <IconGamepad size={15} />
-                <span>Biblioteca PC</span>
-              </span>
-            </button>
-          </div>
-
-          {/* Grupo Competitivo & Herramientas */}
-          <div className="fc-sb-group">
             <button type="button" className={`fc-sb-item ${tab === "ranking" ? "active" : ""}`} onClick={() => navigateTab("ranking")}>
               <span className="fc-sb-item-left">
-                <IconPulse size={15} />
+                <IconPulse size={16} />
                 <span>Estadísticas</span>
               </span>
               <span className="fc-form-dots" aria-hidden="true">
                 <i /><i /><i /><i /><i className="l" />
               </span>
             </button>
+            <button type="button" className={`fc-sb-item ${tab === "torneos" ? "active" : ""}`} onClick={() => navigateTab("torneos")}>
+              <span className="fc-sb-item-left">
+                <IconTrophy size={16} />
+                <span>Torneos</span>
+              </span>
+              {openTorneosCount > 0 && <span className="fc-sb-pill">{openTorneosCount}</span>}
+            </button>
             <button type="button" className={`fc-sb-item ${tab === "clips" ? "active" : ""}`} onClick={() => navigateTab("clips")}>
               <span className="fc-sb-item-left">
-                <IconClapper size={15} />
-                <span>Clips PC</span>
+                <IconClapper size={16} />
+                <span>Clips y media</span>
               </span>
               <span className="fc-sb-pill">{localClips.length || clipsComunidad.length || 0}</span>
+            </button>
+            <button type="button" className={`fc-sb-item ${tab === "lfg" ? "active" : ""}`} onClick={() => navigateTab("lfg")}>
+              <span className="fc-sb-item-left">
+                <IconUsers size={16} />
+                <span>
+                  Comunidad
+                  <span className="fc-sb-item-sub">Scrims y buscar equipo</span>
+                </span>
+              </span>
+              <span className="fc-sb-online-count" title="Jugadores en la comunidad">
+                <span>{jugadores.length}</span>
+                <span className="fc-green-dot" />
+              </span>
+            </button>
+            <button type="button" className={`fc-sb-item ${tab === "tienda" ? "active" : ""}`} onClick={() => navigateTab("tienda")}>
+              <span className="fc-sb-item-left">
+                <IconStar size={16} />
+                <span>Marketplace</span>
+              </span>
+              <span className="fc-sb-pill red">PRONTO</span>
+            </button>
+            <button type="button" className={`fc-sb-item ${tab === "ia" ? "active" : ""}`} onClick={() => navigateTab("ia")}>
+              <span className="fc-sb-item-left">
+                <IconHeadset size={16} />
+                <span>
+                  Soporte 24/7
+                  <span className="fc-sb-item-sub">VANTS IA</span>
+                </span>
+              </span>
+              <span className="fc-sb-pill">IA</span>
+            </button>
+          </nav>
+
+          {/* Herramientas del PC */}
+          <div className="fc-sb-group">
+            <div className="fc-sb-group-head">
+              <span>Herramientas</span>
+              <small>{activeGameMeta.label}</small>
+            </div>
+            <button type="button" className={`fc-sb-item ${tab === "juegos" ? "active" : ""}`} onClick={() => navigateTab("juegos")}>
+              <span className="fc-sb-item-left">
+                <IconGamepad size={15} />
+                <span>Biblioteca PC</span>
+              </span>
             </button>
             <button type="button" className={`fc-sb-item ${tab === "directos" ? "active" : ""}`} onClick={() => navigateTab("directos")}>
               <span className="fc-sb-item-left">
@@ -1624,68 +1638,42 @@ export function App() {
                 </span>
               </button>
             )}
-            <button type="button" className={`fc-sb-item ${tab === "ia" ? "active" : ""}`} onClick={() => navigateTab("ia")}>
-              <span className="fc-sb-item-left">
-                <IconBolt size={15} style={{ color: "#ff2946" }} />
-                <span>VANTS IA</span>
-              </span>
-              <span className="fc-sb-pill">IA</span>
-            </button>
-          </div>
-
-          {/* Clubes / Equipos */}
-          <div className="fc-sb-group">
-            <div className="fc-sb-group-head">
-              <span>Clubes</span>
-            </div>
-            <div className="fc-sb-clubs">
-              <button type="button" className="fc-sb-club-row" onClick={() => openInApp("https://vants.cc/comunidad")}>
-                <span className="fc-sb-club-ico">
-                  <img src="./brand/vants-mark.png" alt="" />
-                </span>
-                <span>VANTSGG</span>
-              </button>
-              {equipos.slice(0, 2).map((eq) => (
-                <button
-                  key={eq.id}
-                  type="button"
-                  className="fc-sb-club-row"
-                  onClick={() => { setRankView("equipos"); navigateTab("ranking"); }}
-                >
-                  <span className="fc-sb-club-ico">
-                    <img src={eq.avatar || "./brand/vants-mark.png"} alt="" />
-                  </span>
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{eq.nombre}</span>
-                </button>
-              ))}
-              <button type="button" className="fc-sb-club-row" onClick={() => openInApp("https://vants.cc/equipos")}>
-                <span className="fc-sb-club-ico" style={{ fontSize: 13, fontWeight: 700, color: "#9ba0af" }}>+</span>
-                <span>Descubrir</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Caja + Equipo · Buscar compañeros */}
-          <button type="button" className="fc-sb-team-box" onClick={() => navigateTab("lfg")}>
-            <span style={{ fontSize: 17, lineHeight: 1, fontWeight: 700 }}>+</span>
-            <strong>Equipo</strong>
-            <span>Buscar compañeros</span>
-          </button>
-
-          {/* Footer: Tienda + Perfil del jugador */}
-          <div className="fc-sb-footer">
             <button type="button" className={`fc-sb-item ${tab === "legal" ? "active" : ""}`} onClick={() => navigateTab("legal")}>
               <span className="fc-sb-item-left">
                 <IconShield size={15} style={{ color: "#9ba0af" }} />
                 <span>Legal y privacidad</span>
               </span>
             </button>
-            <button type="button" className={`fc-sb-item ${tab === "tienda" ? "active" : ""}`} onClick={() => navigateTab("tienda")}>
-              <span className="fc-sb-item-left">
-                <IconStar size={15} style={{ color: "#f5c044" }} />
-                <span>Tienda</span>
+          </div>
+
+          {/* Pie: rango actual + perfil del jugador */}
+          <div className="fc-sb-footer">
+            <button
+              type="button"
+              className="pv-sb-rango"
+              data-testid="sidebar-rango"
+              style={{ "--rango": session ? miRango.actual.color : "#8d949e" } as CSSProperties}
+              onClick={() => (session ? navigateTab("perfil") : setShowLoginGate(true))}
+              title={session ? "Ver mi perfil y mis rangos" : "Inicia sesión para ver tu rango"}
+            >
+              <span className="pv-sb-rango-t">Rango actual</span>
+              <span className="pv-sb-rango-fila">
+                <Emblema code={session ? miRango.actual.code : "RANGO HIERRO"} size={44} bloqueado={!session} titulo={session ? `Rango ${miRango.actual.nombre}` : "Sin rango"} />
+                <span className="pv-sb-rango-txt">
+                  <strong>{session ? miRango.actual.nombre : "Sin rango"}</strong>
+                  <small>{session ? `${miXp.toLocaleString("es-VE")} XP` : "Inicia sesión"}</small>
+                </span>
               </span>
-              <span className="fc-sb-pill red">PRONTO</span>
+              {session && (
+                <>
+                  <span className="pv-sb-barra" aria-hidden="true">
+                    <i style={{ width: `${Math.max(4, Math.round(miRango.progreso * 100))}%` }} />
+                  </span>
+                  <small className="pv-sb-rango-sig">
+                    {miRango.siguiente ? `${miRango.faltan.toLocaleString("es-VE")} XP para ${miRango.siguiente.nombre}` : "Rango máximo"}
+                  </small>
+                </>
+              )}
             </button>
 
             <div className="fc-sb-profile">

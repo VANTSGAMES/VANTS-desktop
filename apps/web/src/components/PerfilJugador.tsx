@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { EmblemaRango } from "./EmblemaRango";
+import { PanelValorant } from "./PanelValorant";
 import { IconChevronLeft, IconClapper, IconExternal, IconGear, IconPlay, IconStar } from "./CarbonIcons";
 import { rangoDeXp } from "../lib/rangos";
 import {
@@ -7,6 +8,7 @@ import {
   fetchYoFaceit,
   openInApp,
   type ClipComunidadItem,
+  type JugadorItem,
   type PerfilPublicoData,
   type ProgresoValorant,
   type YoFaceit,
@@ -146,6 +148,8 @@ function Rendimiento({ kpis, racha }: { kpis: [string, string][]; racha: boolean
 
 export function PerfilJugador({
   juegoPedido = null,
+  jugadores = [],
+  jugarValorant = null,
   perfil,
   propio,
   token,
@@ -174,6 +178,10 @@ export function PerfilJugador({
   cambiarPestana: (p: PestanaPerfil) => void;
   /** Juego que pide el lateral (selector de juego → «Estadísticas de …»). */
   juegoPedido?: { id: JuegoPerfil } | null;
+  /** Jugadores de VANTS para la clasificación del panel de VALORANT. */
+  jugadores?: JugadorItem[];
+  /** Abre VALORANT desde la biblioteca (null si no se puede). */
+  jugarValorant?: (() => void) | null;
   /** Vitrina de insignias (la pinta App con su estado). */
   insignias: ReactNode;
   /** Ajustes de VANTS PC (solo en el perfil propio dentro del launcher). */
@@ -289,7 +297,6 @@ export function PerfilJugador({
     const v = valo;
     const pv = perfil?.valorant;
     const vinculado = Boolean(v?.riot || pv?.riot);
-    const s = v?.stats || {};
     contenidoJuego = !vinculado ? (
       <div className="pj-caja pj-sin">
         <strong>VALORANT sin vincular</strong>
@@ -297,43 +304,15 @@ export function PerfilJugador({
         {propio && <button type="button" className="fc-btn-red" onClick={() => openInApp("https://vants.cc/perfil")}>Vincular Riot ID</button>}
       </div>
     ) : (
-      <>
-        <section className="pj-caja">
-          <Temporada
-            sub={`VALORANT${v?.region ? " · " + v.region.toUpperCase() : ""}`}
-            titulo={v?.riot || pv?.riot || nick}
-            cifras={[
-              [v?.tier || pv?.tier || "Sin rango", "Rango"],
-              [fmt(v?.rr ?? pv?.rr), "RR"],
-              [fmt(v?.competitivas), "Competitivas"],
-              [v?.pico || pv?.pico || "—", "Pico"],
-            ]}
-            enlace={{ txt: "Ver en VANTS Track", url: "https://vants.cc/track/valorant" }}
-          />
-        </section>
-        <Rendimiento
-          kpis={[
-            ["K/D", fmt(s.kd, 2)],
-            ["HS", fmt(s.hs, 0, "%")],
-            ["Logros", v?.logros ? `${v.logros.conseguidos}/${v.logros.total}` : "—"],
-            ["Victorias", fmt(v?.victorias)],
-          ]}
-          racha={(v?.partidas || []).map((p) => p.victoria)}
-        />
-        <section className="pj-caja">
-          <div className="pj-caja-cab"><h3>Partidos recientes</h3></div>
-          <TablaPartidas
-            vacio={propio ? (cargando ? "Cargando tus partidas…" : "Sin partidas recientes. Usa /stats general en el Discord de VANTS para refrescarlas.") : "Las partidas solo se ven en el perfil propio."}
-            filas={(v?.partidas || []).map((p) => ({
-              victoria: p.victoria,
-              marcador: p.marcador || "—",
-              kda: `${p.kills} / ${p.muertes} / ${p.asistencias}`,
-              extra: [p.agente, p.acs != null ? `ACS ${p.acs}` : null].filter(Boolean).join(" · ") || "—",
-              mapa: p.mapa || "—",
-            }))}
-          />
-        </section>
-      </>
+      <PanelValorant
+        v={v || (pv ? { activo: true, riot: pv.riot ?? null, fuente: null, tier: pv.tier ?? null, icono: null, rr: pv.rr ?? null, pico: pv.pico ?? null, region: null, competitivas: null, victorias: null, stats: null, partidas: [], logros: { conseguidos: 0, total: 0 } } : null)}
+        cargando={cargando}
+        propio={propio}
+        jugadores={jugadores}
+        miNick={nick}
+        insignias={insigniasDesbloqueadas}
+        jugar={jugarValorant}
+      />
     );
   } else {
     const fn = perfil?.fortnite;

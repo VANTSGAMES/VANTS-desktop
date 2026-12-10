@@ -16,7 +16,8 @@ export type TabLauncher =
   | "planes"
   | "shield"
   | "ia"
-  | "legal";
+  | "legal"
+  | "valorant";
 
 export type OrdenIA =
   | { accion: "clip" }

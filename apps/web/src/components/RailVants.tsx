@@ -389,6 +389,7 @@ export function RailVants(p: Props) {
 
   const jugar: Fila[] = [
     { label: "Inicio", icono: <IconHome size={16} />, activo: tab === "inicio", accion: () => ir("inicio") },
+    { label: "VALORANT", icono: <img src="./img/juegos/valorant.jpg" alt="" className="rv-ico-juego" />, activo: tab === "valorant", accion: () => ir("valorant"), pill: "NUEVO" },
     { label: "Rankeds", icono: <IconCrosshair size={16} />, accion: () => p.abrirRanking("jugadores") },
     { label: "Torneos", icono: <IconTrophy size={16} />, activo: tab === "torneos", accion: () => p.abrirTorneos("all"), pill: p.torneosAbiertos ? String(p.torneosAbiertos) : undefined, pillSuave: true },
     // Crear un torneo solo existe en vants.cc: se abre dentro del launcher en su ventana.
@@ -411,6 +412,7 @@ export function RailVants(p: Props) {
 
   /** Estadísticas de un juego: en el perfil del launcher si las tiene; si no, su Track de vants.cc. */
   const verStats = (j: Juego | null) => {
+    if (j === "valorant") return ir("valorant");
     if (j && !CON_PERFIL.has(j)) return openInApp(`${WEB}/track/${j}`);
     if (!p.conSesion) return p.entrar();
     p.abrirPerfil("juegos", (j as "cs2" | "valorant" | "fortnite" | null) || undefined);

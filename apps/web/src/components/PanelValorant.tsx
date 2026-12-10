@@ -10,8 +10,8 @@ import { CATEGORIAS_ARMA, cargarCatalogo, clave, type AgenteCat, type Catalogo }
  * lo que no tiene datos lo dice.
  */
 
-type Vista = "resumen" | "combate" | "agentes" | "armas" | "mapas" | "clasificacion";
-const VISTAS: { id: Vista; label: string }[] = [
+export type Vista = "resumen" | "combate" | "agentes" | "armas" | "mapas" | "clasificacion";
+export const VISTAS: { id: Vista; label: string }[] = [
   { id: "resumen", label: "RESUMEN" },
   { id: "combate", label: "COMBATE" },
   { id: "agentes", label: "AGENTES" },
@@ -74,10 +74,15 @@ interface Props {
   insignias?: number;
   /** Abre VALORANT desde la biblioteca del launcher (null fuera de VANTS PC). */
   jugar?: (() => void) | null;
+  /** Sección controlada desde fuera (página VALORANT con menú de iconos). */
+  vista?: Vista;
+  /** Oculta la barra de pestañas de arriba (la página tiene su propio menú). */
+  sinPestanas?: boolean;
 }
 
-export function PanelValorant({ v, cargando, propio, jugadores = [], miNick = "", insignias = 0, jugar = null }: Props) {
-  const [vista, setVista] = useState<Vista>("resumen");
+export function PanelValorant({ v, cargando, propio, jugadores = [], miNick = "", insignias = 0, jugar = null, vista: vistaFuera, sinPestanas = false }: Props) {
+  const [vistaPropia, setVista] = useState<Vista>("resumen");
+  const vista = vistaFuera ?? vistaPropia;
   const [cat, setCat] = useState<Catalogo>({ agentes: [], armas: [], mapas: [] });
   useEffect(() => { void cargarCatalogo().then(setCat); }, []);
 
@@ -101,14 +106,14 @@ export function PanelValorant({ v, cargando, propio, jugadores = [], miNick = ""
 
   return (
     <div className="vd">
-      <div className="vd-modos" role="tablist" aria-label="Secciones de VALORANT">
+      {!sinPestanas && <div className="vd-modos" role="tablist" aria-label="Secciones de VALORANT">
         {VISTAS.map((x) => (
           <button key={x.id} type="button" role="tab" aria-selected={vista === x.id} className={"vd-modo" + (vista === x.id ? " activo" : "")} onClick={() => setVista(x.id)}>
             {x.label}
           </button>
         ))}
         <span className="vd-modo-info">{v?.riot || ""}{v?.region ? ` · ${v.region.toUpperCase()}` : ""}</span>
-      </div>
+      </div>}
 
       {vista === "resumen" && (
         <VistaResumen

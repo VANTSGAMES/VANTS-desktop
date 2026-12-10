@@ -41,6 +41,7 @@ const {
   OFFICIAL_ANTICHEATS,
   FLAGGED_TOOLS,
   HEARTBEAT_INTERVAL_MS,
+  normalizarTorneoId,
   sendSignedAcHeartbeat,
 } = require('./shieldHeartbeat');
 
@@ -639,6 +640,7 @@ function stopAcHeartbeatLoop() {
 
 async function runAcHeartbeatOnce() {
   if (!acHeartbeatConfig || !acHeartbeatConfig.accessToken) return { ok: false, error: 'sin_sesion' };
+  if (!acHeartbeatConfig.torneoId) return { ok: false, error: 'sin_torneo' };
   const report = await runVantsShieldCheck();
   const res = await sendSignedAcHeartbeat({
     accessToken: acHeartbeatConfig.accessToken,
@@ -654,18 +656,17 @@ async function runAcHeartbeatOnce() {
   return res;
 }
 
-// ── IPC: VANTS Shield (verificación de integridad + heartbeat firmado cada 30s) ──
+// ── IPC: VANTS Shield (verificación local + heartbeat firmado cada 30s solo en check-in de torneo) ──
 ipcMain.handle('vants:shield-check', () => runVantsShieldCheck());
 ipcMain.handle('vants:shield-start-heartbeat', async (_evt, payload) => {
   const token = String((payload && payload.accessToken) || '').trim();
-  if (!token) {
-    stopAcHeartbeatLoop();
-    return { ok: false, error: 'sin_sesion' };
-  }
+  const torneoId = normalizarTorneoId(payload && payload.torneoId);
   stopAcHeartbeatLoop();
+  if (!token) return { ok: false, error: 'sin_sesion' };
+  if (!torneoId) return { ok: false, error: 'sin_torneo' };
   acHeartbeatConfig = {
     accessToken: token,
-    torneoId: payload && payload.torneoId ? String(payload.torneoId) : null,
+    torneoId,
     nick: payload && payload.nick ? String(payload.nick) : null,
   };
   const first = await runAcHeartbeatOnce();

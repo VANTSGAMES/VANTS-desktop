@@ -9,7 +9,16 @@ const {
   canonicalHeartbeatMessage,
   signHeartbeatHmac,
   sendSignedAcHeartbeat,
+  normalizarTorneoId,
 } = require("../apps/desktop/shieldHeartbeat.js");
+
+test("el heartbeat solo acepta un torneo válido (sin torneo no se envía nada)", () => {
+  assert.equal(normalizarTorneoId("copa-vants-cs2-dic"), "copa-vants-cs2-dic");
+  assert.equal(normalizarTorneoId("  liga_2026  "), "liga_2026");
+  for (const malo of [null, undefined, "", "   ", "../etc", "a b", "-empieza-guion", "x".repeat(81), "torneo?id=1"]) {
+    assert.equal(normalizarTorneoId(malo), null, String(malo));
+  }
+});
 
 test("VANTS PC detector incluye Riot Vanguard (vgc/vgk) y FACEIT AC (FACEITService/faceit) con ciclo de 30s", () => {
   assert.equal(HEARTBEAT_INTERVAL_MS, 30_000);

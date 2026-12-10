@@ -89,6 +89,15 @@ test("el aviso de VANTS PC cubre hardware y software del equipo", () => {
   for (const p of DATOS_PC) assert.ok(p.titulo && p.lee && p.sale && p.control, p.id);
 });
 
+test("los textos dicen que VANTS Shield solo envía datos durante el check-in de un torneo", () => {
+  const privacidad = fs.readFileSync(path.join(aqui, "../apps/web/src/content/privacidad.html"), "utf8");
+  assert.match(privacidad, /Fuera de un torneo, VANTS Shield no envía nada/);
+  for (const id of ["hwid", "antitrampas"]) {
+    const p = DATOS_PC.find((x) => x.id === id)!;
+    assert.match(p.control, /check-in de (un )?torneo/, id);
+  }
+});
+
 test("la pestaña legal se abre por voz/IA y por enlace vants://legal", () => {
   assert.deepEqual(interpretarOrden("muéstrame los términos"), { accion: "tab", tab: "legal" });
   assert.deepEqual(interpretarOrden("abre la privacidad"), { accion: "tab", tab: "legal" });

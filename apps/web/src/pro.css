@@ -178,3 +178,4 @@
 .legal-doc th { text-align: left; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: rgba(255, 255, 255, 0.03); }
 .legal-doc th, .legal-doc td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .legal-doc tr:last-child td { border-bottom: 0; }
+.shield-checkin .link-btn { padding: 0; border: 0; background: none; color: var(--cyan); text-decoration: underline; font: inherit; cursor: pointer; }

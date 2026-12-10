@@ -15,7 +15,8 @@ export type TabLauncher =
   | "perfil"
   | "planes"
   | "shield"
-  | "ia";
+  | "ia"
+  | "legal";
 
 export type OrdenIA =
   | { accion: "clip" }
@@ -45,6 +46,7 @@ const TABS: Array<[RegExp, TabLauncher]> = [
   [/\bperfil\b|mis insignias|\binsignias\b/, "perfil"],
   [/\bplanes\b|\bplan\b|suscripci[oó]n|\bpro\b|membres[ií]a/, "planes"],
   [/\bshield\b|anti.?cheat/, "shield"],
+  [/\bterminos\b|\bprivacidad\b|\blegal\b|condiciones de (uso|servicio)/, "legal"],
   [/\bdirectos?\b|\bstreams?\b|en vivo/, "directos"],
   [/\bclips?\b/, "clips"],
   [/biblioteca|\bjuegos\b/, "juegos"],

@@ -21,6 +21,7 @@ const TABS_VALIDOS = new Set([
   'planes',
   'shield',
   'ia',
+  'legal',
 ]);
 
 const JUEGOS_VALIDOS = new Set([

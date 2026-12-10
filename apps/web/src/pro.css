@@ -142,3 +142,33 @@
 .ia-form button { padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #8b5cf6, #ff0d2e); color: #fff; font-weight: 800; cursor: pointer; }
 .ia-form button:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ia-puntos i { animation: none; } }
+/* ── Legal: Términos, Privacidad y aviso de VANTS PC ── */
+.legal-panel { display: grid; gap: 12px; }
+.legal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.legal-tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); color: var(--text-2); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.legal-tab:hover { border-color: var(--line-strong); color: var(--text); }
+.legal-tab.active { background: var(--red-soft); border-color: var(--line-crimson); color: var(--text); }
+.legal-body { border: 1px solid var(--line-soft); border-radius: 14px; background: var(--carbon-1); padding: 18px 22px; }
+.legal-panel.compacto .legal-body { max-height: min(46vh, 420px); overflow-y: auto; }
+.legal-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+.legal-doc { color: var(--text-2); font-size: 13.5px; line-height: 1.65; }
+.legal-doc h2 { font-family: var(--f-display); font-size: 17px; letter-spacing: 0.04em; color: var(--text); margin: 20px 0 6px; }
+.legal-doc h2 .num { color: var(--red); margin-right: 6px; }
+.legal-doc h3 { font-size: 13.5px; color: var(--text); margin: 0 0 6px; }
+.legal-doc p, .legal-doc ul { margin: 0 0 10px; }
+.legal-doc ul { padding-left: 20px; }
+.legal-doc li { margin-bottom: 6px; }
+.legal-doc b { color: var(--text); }
+.legal-doc a, .legal-meta a { color: var(--cyan); text-decoration: underline; cursor: pointer; }
+.legal-pc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.legal-pc-item { border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(255, 255, 255, 0.02); padding: 12px 14px; }
+.legal-pc-item dl { margin: 0; display: grid; gap: 2px; }
+.legal-pc-item dt { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.legal-pc-item dd { margin: 0; font-size: 12.5px; }
+.legal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.legal-consent-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: rgba(5, 5, 8, 0.86); backdrop-filter: blur(8px); }
+.legal-consent-caja { width: min(760px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: 14px; padding: 22px 24px; border-radius: 18px; background: var(--carbon-0); border: 1px solid var(--line-crimson); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); }
+.legal-consent-head { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.legal-consent-head h2 { margin: 0; font-family: var(--f-display); font-size: 22px; letter-spacing: 0.04em; }
+.legal-consent-head p { margin: 0; color: var(--text-2); font-size: 13px; max-width: 560px; }
+.legal-consent-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }

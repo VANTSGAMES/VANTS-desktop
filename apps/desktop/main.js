@@ -470,7 +470,9 @@ ipcMain.handle('vants:launch-game', async (_evt, gameId) => {
 
 ipcMain.handle('vants:open-external', async (_evt, url) => {
   const safe = String(url || '').trim();
-  if (!/^https:\/\//i.test(safe)) return { ok: false, error: 'url_invalida' };
+  // https:// o un mailto: con una sola dirección (contacto de los textos legales)
+  const esMailto = /^mailto:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(safe);
+  if (!/^https:\/\//i.test(safe) && !esMailto) return { ok: false, error: 'url_invalida' };
   try {
     await shell.openExternal(safe);
     return { ok: true };

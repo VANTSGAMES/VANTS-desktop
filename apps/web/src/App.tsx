@@ -6,6 +6,8 @@ import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { LoginGate } from "./components/LoginGate";
+import { LegalConsent, LegalPanel } from "./components/LegalPanel";
+import { legalAceptado, registrarAceptacion } from "./lib/legal";
 import { LfgDesktopPanel, TiendaDesktopPanel, TorneosDesktopPanel } from "./components/TorneosLfgPanel";
 import { contextoLauncher, type OrdenIA, type TabLauncher } from "./lib/iaLauncher";
 import type { NubeEntrada } from "@banter/core";
@@ -139,7 +141,7 @@ type TabId = TabLauncher;
 const NOMBRE_TAB: Record<TabId, string> = {
   inicio: "Inicio", torneos: "Torneos", lfg: "Scrims & LFG", juegos: "Biblioteca", clips: "Clips PC",
   directos: "Directos", ranking: "Ranking", tienda: "Tienda", perfil: "tu Perfil", planes: "Planes",
-  shield: "VANTS Shield", ia: "VANTS IA",
+  shield: "VANTS Shield", ia: "VANTS IA", legal: "Legal y privacidad",
 };
 
 const ERRORES_NUBE: Record<string, string> = {
@@ -638,6 +640,14 @@ export function App() {
       return sessionStorage.getItem("vants_guest_ok") !== "1";
     } catch {
       return true;
+    }
+  });
+  // Términos y Privacidad de vants.cc: se aceptan una vez por versión y equipo, antes del login.
+  const [legalOk, setLegalOk] = useState<boolean>(() => {
+    try {
+      return legalAceptado(localStorage);
+    } catch {
+      return false;
     }
   });
 
@@ -1373,7 +1383,17 @@ export function App() {
   return (
     <div className="vants-shell">
       {/* ── Pantalla de acceso estilo cliente competitivo (opcional / saltable) ── */}
-      {showLoginGate && !session && (
+      {!legalOk && (
+        <LegalConsent
+          onAceptar={() => {
+            try { registrarAceptacion(localStorage); } catch { /* ignorar */ }
+            setLegalOk(true);
+          }}
+          onSalir={isPc ? () => void desktop?.quitApp?.() : undefined}
+        />
+      )}
+
+      {legalOk && showLoginGate && !session && (
         <LoginGate
           onSuccess={(sess) => {
             setSession(sess);
@@ -1626,6 +1646,12 @@ export function App() {
 
           {/* Footer: Tienda + Perfil del jugador */}
           <div className="fc-sb-footer">
+            <button type="button" className={`fc-sb-item ${tab === "legal" ? "active" : ""}`} onClick={() => navigateTab("legal")}>
+              <span className="fc-sb-item-left">
+                <IconShield size={15} style={{ color: "#9ba0af" }} />
+                <span>Legal y privacidad</span>
+              </span>
+            </button>
             <button type="button" className={`fc-sb-item ${tab === "tienda" ? "active" : ""}`} onClick={() => navigateTab("tienda")}>
               <span className="fc-sb-item-left">
                 <IconStar size={15} style={{ color: "#f5c044" }} />
@@ -3437,6 +3463,10 @@ export function App() {
                           <IconLogout size={13} />
                           <span>SALIR POR COMPLETO</span>
                         </button>
+                        <button type="button" className="btn sm" onClick={() => navigateTab("legal")}>
+                          <IconShield size={13} />
+                          <span>TÉRMINOS Y PRIVACIDAD</span>
+                        </button>
                       </div>
                       <span className="card-meta" style={{ fontSize: 11 }}>
                         Instancia única · ID cc.vants.desktop{launcherCfg?.launches ? ` · ${launcherCfg.launches} inicios` : ""}
@@ -3604,6 +3634,16 @@ export function App() {
             {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} />}
 
             {/* ==================== VANTS SHIELD (PC) ==================== */}
+            {tab === "legal" && (
+              <section className="panel" data-testid="vants-legal-tab">
+                <div className="panel-head" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                  <IconShield size={16} />
+                  <strong>LEGAL Y PRIVACIDAD</strong>
+                </div>
+                <LegalPanel />
+              </section>
+            )}
+
             {tab === "shield" && isPc && (
               <>
                 <div className="section-head">

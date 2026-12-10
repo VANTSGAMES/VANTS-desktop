@@ -2914,6 +2914,8 @@ export function App() {
                     pestana={pestanaPerfil}
                     cambiarPestana={setPestanaPerfil}
                     juegoPedido={juegoPerfilPedido}
+                    jugadores={jugadores}
+                    jugarValorant={isPc && desktop ? () => void handleLaunchGame(PC_GAMES.find((g) => g.id === "valorant") || PC_GAMES[0]) : null}
                     volver={viewingOtherPlayer && session ? () => void volverAMiPerfil() : null}
                     avisar={showToast}
                     insignias={

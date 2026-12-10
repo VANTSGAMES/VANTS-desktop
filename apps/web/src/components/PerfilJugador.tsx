@@ -8,6 +8,7 @@ import {
   fetchYoFaceit,
   openInApp,
   type ClipComunidadItem,
+  type JugadorItem,
   type PerfilPublicoData,
   type ProgresoValorant,
   type YoFaceit,
@@ -147,6 +148,8 @@ function Rendimiento({ kpis, racha }: { kpis: [string, string][]; racha: boolean
 
 export function PerfilJugador({
   juegoPedido = null,
+  jugadores = [],
+  jugarValorant = null,
   perfil,
   propio,
   token,
@@ -175,6 +178,10 @@ export function PerfilJugador({
   cambiarPestana: (p: PestanaPerfil) => void;
   /** Juego que pide el lateral (selector de juego → «Estadísticas de …»). */
   juegoPedido?: { id: JuegoPerfil } | null;
+  /** Jugadores de VANTS para la clasificación del panel de VALORANT. */
+  jugadores?: JugadorItem[];
+  /** Abre VALORANT desde la biblioteca (null si no se puede). */
+  jugarValorant?: (() => void) | null;
   /** Vitrina de insignias (la pinta App con su estado). */
   insignias: ReactNode;
   /** Ajustes de VANTS PC (solo en el perfil propio dentro del launcher). */
@@ -301,6 +308,10 @@ export function PerfilJugador({
         v={v || (pv ? { activo: true, riot: pv.riot ?? null, fuente: null, tier: pv.tier ?? null, icono: null, rr: pv.rr ?? null, pico: pv.pico ?? null, region: null, competitivas: null, victorias: null, stats: null, partidas: [], logros: { conseguidos: 0, total: 0 } } : null)}
         cargando={cargando}
         propio={propio}
+        jugadores={jugadores}
+        miNick={nick}
+        insignias={insigniasDesbloqueadas}
+        jugar={jugarValorant}
       />
     );
   } else {

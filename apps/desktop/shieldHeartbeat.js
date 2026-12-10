@@ -23,6 +23,15 @@ const FLAGGED_TOOLS = [
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
+/**
+ * El heartbeat solo corre durante el check-in de un torneo (EULA §04, Privacidad §05):
+ * sin un identificador de torneo válido no se envía nada.
+ */
+function normalizarTorneoId(valor) {
+  const id = String(valor == null ? '' : valor).trim();
+  return /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(id) ? id : null;
+}
+
 function canonicalHeartbeatMessage({
   nonce,
   userSub,
@@ -156,6 +165,7 @@ module.exports = {
   OFFICIAL_ANTICHEATS,
   FLAGGED_TOOLS,
   HEARTBEAT_INTERVAL_MS,
+  normalizarTorneoId,
   canonicalHeartbeatMessage,
   signHeartbeatHmac,
   buildMachineHwid,

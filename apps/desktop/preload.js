@@ -78,6 +78,7 @@ const desktopApi = {
   getAppVersion: () => ipcRenderer.invoke('banter:app-version'),
   checkForUpdates: () => ipcRenderer.invoke('banter:check-updates'),
   installUpdate: () => ipcRenderer.invoke('banter:install-update'),
+  getUpdateStatus: () => ipcRenderer.invoke('banter:get-update-status'),
   launcherState: (cambios) => ipcRenderer.invoke('vants:launcher-state', cambios && typeof cambios === 'object' ? cambios : null),
   quitApp: () => ipcRenderer.invoke('vants:quit-app'),
   onDeepLink: (listener) => {

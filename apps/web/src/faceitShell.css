@@ -80,17 +80,31 @@
 }
 
 .fc-tb-update {
+  -webkit-app-region: no-drag;
   height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 31, 61, 0.55);
-  background: rgba(255, 13, 46, 0.18);
-  color: #ff6b81;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9ccd4;
   font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-right: 4px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-right: 6px;
+  cursor: default;
 }
+/* Lista para instalar: verde como el «Actualizar» de FACEIT. */
+.fc-tb-update.lista {
+  border-color: transparent;
+  background: #c6ff1a;
+  color: #0b0b0f;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(198, 255, 26, 0.35);
+}
+.fc-tb-update.lista:hover { background: #d8ff5c; }
 
 /* ── Permanent FACEIT-Style Left Sidebar (228px) ── */
 .fc-sidebar {
@@ -1491,3 +1505,13 @@
   .pv-sb-rango, .pv-sb-menu .fc-sb-item svg { transition: none; }
   .pv-sb-rango:hover { transform: none; }
 }
+
+/* ── Inicio: carrusel «Streams en vivo» y sección de directos (como FACEIT) ── */
+.fc-carrusel-nav { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #c9ccd4; }
+.fc-carrusel-nav button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; border: 0; background: none; color: #c9ccd4; cursor: pointer; }
+.fc-carrusel-nav button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.fc-carrusel-live { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border-radius: 4px; background: #ff1f3d; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
+.fc-carrusel-play { position: absolute; left: 10px; bottom: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.fc-carrusel-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fc-carrusel-meta .fc-trow-sub { display: inline-flex; align-items: center; gap: 4px; }
+.fc-home-directos { margin-top: 26px; scroll-margin-top: 12px; }

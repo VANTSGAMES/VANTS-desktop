@@ -7,7 +7,7 @@ import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { PanelInicio } from "./components/PanelInicio";
 import { RailVants } from "./components/RailVants";
-import { MisEstadisticas } from "./components/MisEstadisticas";
+import { PerfilJugador, type PestanaPerfil } from "./components/PerfilJugador";
 import { LoginGate } from "./components/LoginGate";
 import { LegalConsent, LegalPanel } from "./components/LegalPanel";
 import { legalAceptado, registrarAceptacion } from "./lib/legal";
@@ -576,7 +576,8 @@ export function App() {
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   // Build de Microsoft Store (AppX/MSIX): no busca actualizaciones por su cuenta, las da la Store.
   const [isStoreBuild, setIsStoreBuild] = useState(false);
-  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  /** Actualización de VANTS PC: aparece junto a «–»; al pulsarla se cierra la app y se instala. */
+  const [actualizacion, setActualizacion] = useState<{ version: string; lista: boolean; porcentaje: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const [directos, setDirectos] = useState<DirectoItem[]>([]);
@@ -612,6 +613,7 @@ export function App() {
       return [];
     }
   });
+  const [pestanaPerfil, setPestanaPerfil] = useState<PestanaPerfil>("juegos");
   const [streamFilter, setStreamFilter] = useState<"todos" | "vivo" | "twitch" | "kick">("todos");
   const [searchStreams, setSearchStreams] = useState("");
   const [badgeFilter, setBadgeFilter] = useState<"todas" | "mias">("todas");
@@ -952,11 +954,15 @@ export function App() {
         .then((r) => setMaximized(Boolean(r.maximized)))
         .catch(() => {});
       const offWin = desktop.onWindowState?.((s) => setMaximized(Boolean(s.maximized)));
-      const offUpd = desktop.onUpdateStatus?.((u) => {
-        if (u.state === "downloading") setUpdateMsg(`Descargando v${u.version || ""} (${u.percent ?? 0}%)`);
-        else if (u.state === "downloaded") setUpdateMsg(`Instalar v${u.version || ""}`);
-        else if (u.state === "available") setUpdateMsg(`Nueva v${u.version || ""}`);
-      });
+      const aplicarUpd = (u: { state: string; version?: string | null; percent?: number | null }) => {
+        if (u.state === "downloaded") setActualizacion({ version: u.version || "", lista: true, porcentaje: 100 });
+        else if (u.state === "available") setActualizacion((a) => (a?.lista ? a : { version: u.version || "", lista: false, porcentaje: 0 }));
+        else if (u.state === "downloading") setActualizacion((a) => (a?.lista ? a : { version: a?.version || u.version || "", lista: false, porcentaje: u.percent ?? 0 }));
+        else if (u.state === "error") setActualizacion((a) => (a?.lista ? a : null));
+      };
+      const offUpd = desktop.onUpdateStatus?.(aplicarUpd);
+      // Si la descarga terminó antes de que la ventana escuchara, el proceso principal la recuerda.
+      void desktop.getUpdateStatus?.().then((u) => { if (u) aplicarUpd(u); }).catch(() => {});
       const offDeep = desktop.onDeepLink?.((action) => {
         if (action && action.kind === "tab" && action.tab && action.tab in NOMBRE_TAB) {
           setTab(action.tab as TabId);
@@ -1050,6 +1056,18 @@ export function App() {
       );
     });
   }, [directos, streamFilter, searchStreams]);
+
+  /** Carrusel «Streams en vivo» del Inicio: primero los que están en directo. */
+  const listaCarrusel = vivos.length ? vivos : directos;
+  const [idxStream, setIdxStream] = useState(0);
+  const streamCarrusel = listaCarrusel.length ? listaCarrusel[idxStream % listaCarrusel.length] : null;
+
+  // «Directos» ya no es una pestaña: vive en el Inicio. Cualquier acceso (lateral, IA, enlaces) lleva allí.
+  useEffect(() => {
+    if (tab !== "directos") return;
+    setTab("inicio");
+    window.setTimeout(() => document.getElementById("inicio-directos")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }, [tab]);
 
   const topVivos = useMemo(
     () => [...vivos].sort((a, b) => (b.espectadores || 0) - (a.espectadores || 0)).slice(0, 3),
@@ -1473,25 +1491,23 @@ export function App() {
         </div>
 
         <div className="fc-tb-right">
-          <button
-            type="button"
-            className="rv-tb-perfil"
-            onClick={() => (session ? navigateTab("perfil") : setShowLoginGate(true))}
-            title={session ? "Ver mi perfil" : "Iniciar sesión"}
-            data-testid="titlebar-perfil"
-          >
-            <span className="rv-tb-av">
-              <img src={session?.user.picture || "./brand/vants-mark.png"} alt="" className={session?.user.picture ? "foto" : "logo"} />
-              <i className="rv-tb-online" aria-hidden="true" />
-            </span>
-            <span className="rv-tb-txt">
-              <strong>{session ? session.user.name : "Invitado"}</strong>
-              <small style={{ color: session ? miRango.actual.color : undefined }}>{session ? miRango.actual.nombre : "Entrar"}</small>
-            </span>
-          </button>
-          {updateMsg && (
-            <button type="button" className="fc-tb-update" onClick={() => void desktop?.installUpdate()}>
-              {updateMsg}
+          {actualizacion && (
+            <button
+              type="button"
+              className={"fc-tb-update" + (actualizacion.lista ? " lista" : "")}
+              disabled={!actualizacion.lista}
+              title={actualizacion.lista ? `Cerrar VANTS PC e instalar la v${actualizacion.version}` : "Descargando la actualización…"}
+              onClick={() => {
+                if (!actualizacion.lista) return;
+                showToast("Cerrando VANTS PC para actualizar…");
+                void desktop?.installUpdate();
+              }}
+              data-testid="titlebar-actualizar"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+              <span>{actualizacion.lista ? "ACTUALIZAR" : `DESCARGANDO ${actualizacion.porcentaje}%`}</span>
             </button>
           )}
           {isPc && (
@@ -1556,6 +1572,13 @@ export function App() {
             navigateTab("perfil");
           }}
           entrar={() => setShowLoginGate(true)}
+          yo={session ? { nombre: miNick, foto: session.user.picture, xp: miXp } : null}
+          abrirPerfil={(pestana) => {
+            setPestanaPerfil(pestana);
+            if (viewingOtherPlayer) void volverAMiPerfil();
+            navigateTab("perfil");
+          }}
+          cerrarSesion={handleLogout}
         />
 
         {/* ── Lienzo Principal ── */}
@@ -1586,7 +1609,6 @@ export function App() {
                   cargando={loading}
                   torneos={torneos}
                   ir={navigateTab}
-                  preguntarIA={abrirIA}
                   entrar={() => setShowLoginGate(true)}
                 />
 
@@ -1619,38 +1641,43 @@ export function App() {
                     )}
                   </section>
 
-                  {/* Col 2: Streams en vivo */}
-                  <section className="fc-feed-card">
+                  {/* Col 2: Streams en vivo (carrusel como el de FACEIT) */}
+                  <section className="fc-feed-card fc-carrusel" data-testid="inicio-streams">
                     <div className="fc-feed-head">
                       <strong>Streams en vivo</strong>
-                      <button type="button" onClick={() => navigateTab("directos")}>
-                        {vivos.length > 0 ? `${vivos.length} en directo →` : "Ver canales →"}
-                      </button>
+                      {listaCarrusel.length > 1 && (
+                        <span className="fc-carrusel-nav">
+                          <button type="button" aria-label="Directo anterior" onClick={() => setIdxStream((i) => (i - 1 + listaCarrusel.length) % listaCarrusel.length)}>
+                            <IconChevronLeft size={14} />
+                          </button>
+                          <span>{(idxStream % listaCarrusel.length) + 1} / {listaCarrusel.length}</span>
+                          <button type="button" aria-label="Directo siguiente" onClick={() => setIdxStream((i) => (i + 1) % listaCarrusel.length)}>
+                            <IconChevronRight size={14} />
+                          </button>
+                        </span>
+                      )}
                     </div>
-                    {(vivos[0] || directos[0]) ? (
+                    {streamCarrusel ? (
                       <>
-                        <button
-                          type="button"
-                          className="fc-mini-thumb"
-                          onClick={() => verDirecto(vivos[0] || directos[0])}
-                        >
-                          {(vivos[0] || directos[0]).miniatura ? (
-                            <img src={(vivos[0] || directos[0]).miniatura!} alt={(vivos[0] || directos[0]).nombre} />
+                        <button type="button" className="fc-mini-thumb fc-carrusel-thumb" onClick={() => verDirecto(streamCarrusel)}>
+                          {streamCarrusel.miniatura ? (
+                            <img src={streamCarrusel.miniatura} alt={streamCarrusel.nombre} />
                           ) : (
                             <div style={{ height: "100%", display: "grid", placeItems: "center", background: "#0b0b12" }}>
                               <img src="./brand/vants-mark.png" alt="" style={{ width: 42, height: 42, objectFit: "contain" }} />
                             </div>
                           )}
+                          {streamCarrusel.en_vivo && <span className="fc-carrusel-live">EN VIVO</span>}
+                          <span className="fc-carrusel-play" aria-hidden="true"><IconPlay size={18} /></span>
                         </button>
-                        <div>
-                          <strong style={{ fontSize: 13, color: "#fff", display: "block" }}>
-                            {(vivos[0] || directos[0]).nombre}
-                          </strong>
-                          <span className="fc-trow-sub">
-                            {(vivos[0] || directos[0]).en_vivo
-                              ? `EN VIVO · ${(vivos[0] || directos[0]).juego || "Directo"}`
-                              : `Canal oficial · ${(vivos[0] || directos[0]).plataforma.toUpperCase()}`}
-                          </span>
+                        <div className="fc-carrusel-meta">
+                          <div style={{ minWidth: 0 }}>
+                            <strong style={{ fontSize: 13, color: "#fff", display: "block" }}>{streamCarrusel.nombre}</strong>
+                            <span className="fc-trow-sub">{streamCarrusel.juego || streamCarrusel.plataforma.toUpperCase()}</span>
+                          </div>
+                          {streamCarrusel.en_vivo && streamCarrusel.espectadores != null && (
+                            <span className="fc-trow-sub" title="Espectadores"><IconUsers size={12} /> {streamCarrusel.espectadores}</span>
+                          )}
                         </div>
                       </>
                     ) : (
@@ -1680,6 +1707,210 @@ export function App() {
                     </div>
                   </section>
                 </div>
+
+                {/* Directos de Twitch y Kick: viven en el Inicio (como los «Streams en vivo» de FACEIT) */}
+                <section id="inicio-directos" className="fc-home-directos" data-testid="inicio-directos">
+                <div className="section-head">
+                  <div className="section-head-titles">
+                    <div className="eyebrow">TRANSMISIONES DEL CIRCUITO</div>
+                    <h2>DIRECTOS TWITCH &amp; KICK ({vivos.length} EN VIVO)</h2>
+                    <p>Sigue a tus streamers favoritos de la comunidad VANTS en Twitch y Kick.</p>
+                  </div>
+                  <div className="btn-row">
+                    <div className="carbon-tabs" role="tablist">
+                      {(
+                        [
+                          { id: "todos", label: "TODOS" },
+                          { id: "vivo", label: `EN VIVO (${vivos.length})` },
+                          { id: "twitch", label: "TWITCH" },
+                          { id: "kick", label: "KICK" },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={streamFilter === f.id}
+                          className={`carbon-tab ${streamFilter === f.id ? "active" : ""}`}
+                          onClick={() => setStreamFilter(f.id)}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="search-wrap">
+                      <IconSearch size={15} />
+                      <input
+                        id="streams-search"
+                        type="search"
+                        className="search-input"
+                        placeholder="Buscar streamers…"
+                        value={searchStreams}
+                        onChange={(e) => setSearchStreams(e.target.value)}
+                      />
+                    </div>
+                    <button type="button" className="btn sm" onClick={() => openInApp("https://vants.cc/entrar")}>
+                      <IconUserPlus size={14} />
+                      <span>CONECTAR CUENTAS</span>
+                    </button>
+                    <button type="button" className="btn primary sm" onClick={() => void refreshData()}>
+                      <IconRefresh size={14} />
+                      <span>ACTUALIZAR</span>
+                    </button>
+                  </div>
+                </div>
+
+                {loading ? (
+                  <div className="empty-note">CARGANDO CANALES EN VIVO…</div>
+                ) : (
+                  <>
+                    {destacadoDirecto && (
+                      <div className="live-layout">
+                        <article className="live-featured">
+                          <div
+                            className="live-player"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => verDirecto(destacadoDirecto)}
+                            onKeyDown={(e) => e.key === "Enter" && verDirecto(destacadoDirecto)}
+                          >
+                            {destacadoDirecto.miniatura ? (
+                              <img src={destacadoDirecto.miniatura} alt={destacadoDirecto.nombre} className="live-thumb" loading="lazy" />
+                            ) : (
+                              <div className="live-thumb-fallback">
+                                <IconBroadcast size={42} />
+                              </div>
+                            )}
+                            <div className="live-player-scrim" />
+                            <span className="live-badge">
+                              <IconLiveDot size={11} /> EN VIVO
+                            </span>
+                            {destacadoDirecto.espectadores != null && (
+                              <span className="live-viewers">
+                                <IconUsers size={13} /> {destacadoDirecto.espectadores}
+                              </span>
+                            )}
+                            <span className="live-play-ring">
+                              <IconPlay size={30} />
+                            </span>
+                          </div>
+                          <div className="live-meta">
+                            <div className="live-avatar">{destacadoDirecto.nombre.slice(0, 2).toUpperCase()}</div>
+                            <div className="live-meta-text">
+                              <h2 className="card-title">{destacadoDirecto.nombre}</h2>
+                              <p className="card-meta">
+                                {destacadoDirecto.titulo || destacadoDirecto.juego || "Transmisión en vivo de la comunidad VANTS"}
+                              </p>
+                              <div className="tag-row">
+                                <span className="tag">{destacadoDirecto.plataforma.toUpperCase()}</span>
+                                {destacadoDirecto.juego && <span className="tag red">{destacadoDirecto.juego}</span>}
+                              </div>
+                              <div className="btn-row">
+                                <button type="button" className="btn primary sm" onClick={() => verDirecto(destacadoDirecto)}>
+                                  <span>VER EN VIVO AQUÍ</span>
+                                  <IconExternal size={13} />
+                                </button>
+                                <button type="button" className="btn sm" onClick={() => verDirecto(destacadoDirecto)}>
+                                  <IconHeart size={14} />
+                                  <span>SEGUIR</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+
+                        <aside className="live-top">
+                          <div className="live-top-head">
+                            <IconFlame size={15} />
+                            <span>TOP EN VIVO</span>
+                          </div>
+                          {topVivos.map((d, i) => (
+                            <div
+                              key={`${d.plataforma}:${d.canal}:top`}
+                              className="live-top-row"
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => verDirecto(d)}
+                              onKeyDown={(e) => e.key === "Enter" && verDirecto(d)}
+                            >
+                              <span className={`live-top-pos ${i === 0 ? "gold" : ""}`}>{i + 1}</span>
+                              {d.miniatura ? (
+                                <img src={d.miniatura} alt="" className="live-top-avatar" loading="lazy" />
+                              ) : (
+                                <span className="live-top-avatar">{d.nombre.slice(0, 2).toUpperCase()}</span>
+                              )}
+                              <div className="live-top-info">
+                                <span className="live-top-nick">{d.nombre}</span>
+                                <span className="live-top-sub">{d.juego || d.plataforma.toUpperCase()}</span>
+                              </div>
+                              <span className="live-top-viewers">{d.espectadores != null ? d.espectadores : "—"}</span>
+                            </div>
+                          ))}
+                          {vivos.length > 3 && (
+                            <button type="button" className="live-top-more" onClick={() => setStreamFilter("vivo")}>
+                              <span>VER TODOS</span>
+                              <IconChevronRight size={13} />
+                            </button>
+                          )}
+                        </aside>
+                      </div>
+                    )}
+
+                    {restoDirectos.length > 0 && (
+                      <>
+                        <div className="section-head slim">
+                          <div className="section-head-titles">
+                            <div className="eyebrow">CANALES EN VIVO</div>
+                            <h2>TODOS LOS DIRECTOS ({restoDirectos.length})</h2>
+                          </div>
+                        </div>
+                        <div className="grid-cards">
+                          {restoDirectos.map((d) => (
+                            <article key={`${d.plataforma}:${d.canal}`} className="card media-card">
+                              <div className="media-thumb-wrap">
+                                {d.miniatura ? (
+                                  <img src={d.miniatura} alt={d.nombre} className="media-thumb" loading="lazy" />
+                                ) : (
+                                  <div className="media-thumb-fallback">
+                                    <IconBroadcast size={28} />
+                                  </div>
+                                )}
+                                <div className="media-badge-tl">
+                                  <span className={`tag ${d.en_vivo ? "red" : ""}`}>{d.en_vivo ? "EN VIVO" : "OFFLINE"}</span>
+                                </div>
+                                <span className="media-badge-br">
+                                  {d.en_vivo && d.espectadores != null
+                                    ? `${d.espectadores} ESPECTADORES`
+                                    : d.plataforma.toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="media-body">
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                                  <h2 className="card-title" style={{ fontSize: 18 }}>
+                                    {d.nombre}
+                                  </h2>
+                                  <span className="tag">{d.plataforma.toUpperCase()}</span>
+                                </div>
+                                <p className="card-meta">{d.titulo || d.juego || "Canal verificado de la red VANTS"}</p>
+                                <div className="card-actions">
+                                  <button type="button" className="btn primary sm" onClick={() => verDirecto(d)}>
+                                    <span>{isPc ? "VER EN EL LAUNCHER" : "ABRIR TRANSMISIÓN"}</span>
+                                    <IconExternal size={13} />
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {!destacadoDirecto && restoDirectos.length === 0 && (
+                      <div className="empty-note">NO HAY CANALES EN VIVO AHORA MISMO. VUELVE A INTENTARLO MÁS TARDE.</div>
+                    )}
+                  </>
+                )}
+                </section>
               </div>
             )}
 
@@ -2279,216 +2510,9 @@ export function App() {
               </>
             )}
 
-            {/* ==================== DIRECTOS ==================== */}
-            {tab === "directos" && (
-              <>
-                <div className="section-head">
-                  <div className="section-head-titles">
-                    <div className="eyebrow">TRANSMISIONES DEL CIRCUITO</div>
-                    <h1>DIRECTOS TWITCH &amp; KICK ({vivos.length} EN VIVO)</h1>
-                    <p>Sigue a tus streamers favoritos de la comunidad VANTS en Twitch y Kick.</p>
-                  </div>
-                  <div className="btn-row">
-                    <div className="carbon-tabs" role="tablist">
-                      {(
-                        [
-                          { id: "todos", label: "TODOS" },
-                          { id: "vivo", label: `EN VIVO (${vivos.length})` },
-                          { id: "twitch", label: "TWITCH" },
-                          { id: "kick", label: "KICK" },
-                        ] as const
-                      ).map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={streamFilter === f.id}
-                          className={`carbon-tab ${streamFilter === f.id ? "active" : ""}`}
-                          onClick={() => setStreamFilter(f.id)}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="search-wrap">
-                      <IconSearch size={15} />
-                      <input
-                        id="streams-search"
-                        type="search"
-                        className="search-input"
-                        placeholder="Buscar streamers…"
-                        value={searchStreams}
-                        onChange={(e) => setSearchStreams(e.target.value)}
-                      />
-                    </div>
-                    <button type="button" className="btn sm" onClick={() => openInApp("https://vants.cc/entrar")}>
-                      <IconUserPlus size={14} />
-                      <span>CONECTAR CUENTAS</span>
-                    </button>
-                    <button type="button" className="btn primary sm" onClick={() => void refreshData()}>
-                      <IconRefresh size={14} />
-                      <span>ACTUALIZAR</span>
-                    </button>
-                  </div>
-                </div>
-
-                {loading ? (
-                  <div className="empty-note">CARGANDO CANALES EN VIVO…</div>
-                ) : (
-                  <>
-                    {destacadoDirecto && (
-                      <div className="live-layout">
-                        <article className="live-featured">
-                          <div
-                            className="live-player"
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => verDirecto(destacadoDirecto)}
-                            onKeyDown={(e) => e.key === "Enter" && verDirecto(destacadoDirecto)}
-                          >
-                            {destacadoDirecto.miniatura ? (
-                              <img src={destacadoDirecto.miniatura} alt={destacadoDirecto.nombre} className="live-thumb" loading="lazy" />
-                            ) : (
-                              <div className="live-thumb-fallback">
-                                <IconBroadcast size={42} />
-                              </div>
-                            )}
-                            <div className="live-player-scrim" />
-                            <span className="live-badge">
-                              <IconLiveDot size={11} /> EN VIVO
-                            </span>
-                            {destacadoDirecto.espectadores != null && (
-                              <span className="live-viewers">
-                                <IconUsers size={13} /> {destacadoDirecto.espectadores}
-                              </span>
-                            )}
-                            <span className="live-play-ring">
-                              <IconPlay size={30} />
-                            </span>
-                          </div>
-                          <div className="live-meta">
-                            <div className="live-avatar">{destacadoDirecto.nombre.slice(0, 2).toUpperCase()}</div>
-                            <div className="live-meta-text">
-                              <h2 className="card-title">{destacadoDirecto.nombre}</h2>
-                              <p className="card-meta">
-                                {destacadoDirecto.titulo || destacadoDirecto.juego || "Transmisión en vivo de la comunidad VANTS"}
-                              </p>
-                              <div className="tag-row">
-                                <span className="tag">{destacadoDirecto.plataforma.toUpperCase()}</span>
-                                {destacadoDirecto.juego && <span className="tag red">{destacadoDirecto.juego}</span>}
-                              </div>
-                              <div className="btn-row">
-                                <button type="button" className="btn primary sm" onClick={() => verDirecto(destacadoDirecto)}>
-                                  <span>VER EN VIVO AQUÍ</span>
-                                  <IconExternal size={13} />
-                                </button>
-                                <button type="button" className="btn sm" onClick={() => verDirecto(destacadoDirecto)}>
-                                  <IconHeart size={14} />
-                                  <span>SEGUIR</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-
-                        <aside className="live-top">
-                          <div className="live-top-head">
-                            <IconFlame size={15} />
-                            <span>TOP EN VIVO</span>
-                          </div>
-                          {topVivos.map((d, i) => (
-                            <div
-                              key={`${d.plataforma}:${d.canal}:top`}
-                              className="live-top-row"
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => verDirecto(d)}
-                              onKeyDown={(e) => e.key === "Enter" && verDirecto(d)}
-                            >
-                              <span className={`live-top-pos ${i === 0 ? "gold" : ""}`}>{i + 1}</span>
-                              {d.miniatura ? (
-                                <img src={d.miniatura} alt="" className="live-top-avatar" loading="lazy" />
-                              ) : (
-                                <span className="live-top-avatar">{d.nombre.slice(0, 2).toUpperCase()}</span>
-                              )}
-                              <div className="live-top-info">
-                                <span className="live-top-nick">{d.nombre}</span>
-                                <span className="live-top-sub">{d.juego || d.plataforma.toUpperCase()}</span>
-                              </div>
-                              <span className="live-top-viewers">{d.espectadores != null ? d.espectadores : "—"}</span>
-                            </div>
-                          ))}
-                          {vivos.length > 3 && (
-                            <button type="button" className="live-top-more" onClick={() => setStreamFilter("vivo")}>
-                              <span>VER TODOS</span>
-                              <IconChevronRight size={13} />
-                            </button>
-                          )}
-                        </aside>
-                      </div>
-                    )}
-
-                    {restoDirectos.length > 0 && (
-                      <>
-                        <div className="section-head slim">
-                          <div className="section-head-titles">
-                            <div className="eyebrow">CANALES EN VIVO</div>
-                            <h2>TODOS LOS DIRECTOS ({restoDirectos.length})</h2>
-                          </div>
-                        </div>
-                        <div className="grid-cards">
-                          {restoDirectos.map((d) => (
-                            <article key={`${d.plataforma}:${d.canal}`} className="card media-card">
-                              <div className="media-thumb-wrap">
-                                {d.miniatura ? (
-                                  <img src={d.miniatura} alt={d.nombre} className="media-thumb" loading="lazy" />
-                                ) : (
-                                  <div className="media-thumb-fallback">
-                                    <IconBroadcast size={28} />
-                                  </div>
-                                )}
-                                <div className="media-badge-tl">
-                                  <span className={`tag ${d.en_vivo ? "red" : ""}`}>{d.en_vivo ? "EN VIVO" : "OFFLINE"}</span>
-                                </div>
-                                <span className="media-badge-br">
-                                  {d.en_vivo && d.espectadores != null
-                                    ? `${d.espectadores} ESPECTADORES`
-                                    : d.plataforma.toUpperCase()}
-                                </span>
-                              </div>
-                              <div className="media-body">
-                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                                  <h2 className="card-title" style={{ fontSize: 18 }}>
-                                    {d.nombre}
-                                  </h2>
-                                  <span className="tag">{d.plataforma.toUpperCase()}</span>
-                                </div>
-                                <p className="card-meta">{d.titulo || d.juego || "Canal verificado de la red VANTS"}</p>
-                                <div className="card-actions">
-                                  <button type="button" className="btn primary sm" onClick={() => verDirecto(d)}>
-                                    <span>{isPc ? "VER EN EL LAUNCHER" : "ABRIR TRANSMISIÓN"}</span>
-                                    <IconExternal size={13} />
-                                  </button>
-                                </div>
-                              </div>
-                            </article>
-                          ))}
-                        </div>
-                      </>
-                    )}
-
-                    {!destacadoDirecto && restoDirectos.length === 0 && (
-                      <div className="empty-note">NO HAY CANALES EN VIVO AHORA MISMO. VUELVE A INTENTARLO MÁS TARDE.</div>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-
             {/* ==================== RANKING & EQUIPOS ==================== */}
             {tab === "ranking" && (
               <>
-                <MisEstadisticas token={session?.token ?? null} nick={miNick} entrar={() => setShowLoginGate(true)} />
                 <div className="section-head">
                   <div className="section-head-titles">
                     <div className="eyebrow">CLASIFICACIÓN OFICIAL</div>
@@ -2782,31 +2806,7 @@ export function App() {
             {/* ==================== PERFIL & INSIGNIAS ==================== */}
             {tab === "perfil" && (
               <>
-                <div className="section-head">
-                  <div className="section-head-titles">
-                    <div className="eyebrow">VANTS IDENTITY &amp; REPUTACIÓN</div>
-                    <h1>PERFIL COMPETITIVO, BANNER E INSIGNIAS 3D</h1>
-                  </div>
-                  <div className="btn-row">
-                    {viewingOtherPlayer && (
-                      <button type="button" className="btn primary sm" onClick={() => void volverAMiPerfil()}>
-                        <span>← VOLVER A MI CUENTA</span>
-                      </button>
-                    )}
-                    <button type="button" className="btn sm" onClick={() => openInApp("https://vants.cc/perfil")}>
-                      <span>EDITAR BANNER / VINCULAR CUENTAS</span>
-                      <IconExternal size={13} />
-                    </button>
-                    {session && (
-                      <button type="button" className="btn sm" onClick={handleLogout}>
-                        <IconLogout size={14} />
-                        <span>SALIR</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {!session && !viewingOtherPlayer && (
+                {!session && !viewingOtherPlayer ? (
                   <section className="auth-panel" aria-label="Acceso VANTS Identity">
                     <div>
                       <div className="eyebrow">ACCESO RÁPIDO SIN CONTRASEÑA</div>
@@ -2878,168 +2878,22 @@ export function App() {
                       </p>
                     </div>
                   </section>
-                )}
-
-                <section className="profile-banner">
-                  <div
-                    className="profile-banner-bg"
-                    style={{
-                      backgroundImage: `url(${perfilActivo?.banner || "./img/ui/hero-vants.jpg"})`,
-                    }}
-                  />
-                  <div className="profile-banner-scrim" />
-                  <div className="profile-banner-inner">
-                    {perfilActivo?.avatar || (!viewingOtherPlayer && session?.user.picture) ? (
-                      <img
-                        src={perfilActivo?.avatar || session?.user.picture || ""}
-                        alt="Avatar del jugador"
-                        className="profile-avatar-lg"
-                      />
-                    ) : (
-                      <div className="profile-avatar-lg">
-                        {(perfilActivo?.nick || session?.user.name || "VG").slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div style={{ flex: 1, minWidth: 220 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <h2
-                          style={{
-                            margin: 0,
-                            fontFamily: "var(--f-display)",
-                            fontSize: 30,
-                            lineHeight: 1,
-                            textTransform: "uppercase",
-                            fontWeight: 800,
-                          }}
-                        >
-                          {perfilActivo?.nick || session?.user.name || "COMPETIDOR VANTS"}
-                        </h2>
-                        {perfilActivo?.sello && <span className="tag red">{perfilActivo.sello}</span>}
-                        {perfilActivo?.fundador && <span className="tag gold">FUNDADOR VANTS</span>}
-                        <span className="tag ok pro-tag-rango"><EmblemaRangoXp xp={currentXp} size={18} /> RANGO {rangoDeXp(currentXp).actual.nombre.toUpperCase()}</span>
-                      </div>
-
-                      <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--text-2)" }}>
-                        {perfilActivo
-                          ? `${perfilActivo.xp} XP acumulados · ${perfilActivo.insignias?.length || misInsignias.length} insignias activas`
-                          : session?.user.email ||
-                            "Inicia sesión o selecciona un jugador en el Ranking para inspeccionar su ficha completa."}
-                      </p>
-
-                      <div className="xp-track" title={rangoDeXp(currentXp).siguiente ? `Progreso a ${rangoDeXp(currentXp).siguiente!.nombre}` : "Rango máximo"}>
-                        <div className="xp-fill" style={{ width: `${Math.max(6, Math.round(rangoDeXp(currentXp).progreso * 100))}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                <TarjetaRango xp={currentXp} />
-
-                <div className="grid-cards">
-                  <article className="card">
-                    <div className="card-accent-top" style={{ background: "var(--orange)" }} />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <h3 className="card-title">COUNTER-STRIKE 2 · FACEIT</h3>
-                      <span className={`tag ${perfilActivo?.faceit ? "ok" : ""}`}>
-                        {perfilActivo?.faceit ? "VERIFICADO" : "PENDIENTE"}
-                      </span>
-                    </div>
-                    {perfilActivo?.faceit ? (
+                ) : (
+                  <PerfilJugador
+                    perfil={perfilActivo}
+                    propio={!viewingOtherPlayer}
+                    token={session?.token ?? null}
+                    nombreSesion={session?.user.name ?? null}
+                    fotoSesion={session?.user.picture ?? null}
+                    correoSesion={session?.user.email ?? null}
+                    insigniasDesbloqueadas={misInsignias.length}
+                    clips={clipsComunidad}
+                    pestana={pestanaPerfil}
+                    cambiarPestana={setPestanaPerfil}
+                    volver={viewingOtherPlayer && session ? () => void volverAMiPerfil() : null}
+                    avisar={showToast}
+                    insignias={
                       <>
-                        <p className="card-meta">
-                          Nick oficial: <strong style={{ color: "var(--text)" }}>{perfilActivo.faceit.nick}</strong>
-                        </p>
-                        <div className="stat-mini-grid">
-                          <div className="stat-mini-box">
-                            <span>NIVEL</span>
-                            <strong>{perfilActivo.faceit.nivel ?? "—"}</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>ELO</span>
-                            <strong>{perfilActivo.faceit.elo ?? "—"}</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>WIN / K·D</span>
-                            <strong>
-                              {perfilActivo.faceit.winrate != null ? `${perfilActivo.faceit.winrate}%` : "—"} /{" "}
-                              {perfilActivo.faceit.kd ?? "—"}
-                            </strong>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="card-meta">Cuenta de FACEIT CS2 aún no vinculada en esta ficha.</p>
-                    )}
-                  </article>
-
-                  <article className="card">
-                    <div className="card-accent-top" style={{ background: "#ff4655" }} />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <h3 className="card-title">VALORANT · RIOT ID</h3>
-                      <span className={`tag ${perfilActivo?.valorant?.riot ? "ok" : ""}`}>
-                        {perfilActivo?.valorant?.riot ? "VERIFICADO" : "PENDIENTE"}
-                      </span>
-                    </div>
-                    {perfilActivo?.valorant?.riot ? (
-                      <>
-                        <p className="card-meta">
-                          Riot ID: <strong style={{ color: "var(--text)" }}>{perfilActivo.valorant.riot}</strong>
-                        </p>
-                        <div className="stat-mini-grid">
-                          <div className="stat-mini-box">
-                            <span>RANGO</span>
-                            <strong>{perfilActivo.valorant.tier || "Unranked"}</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>PUNTOS RR</span>
-                            <strong>{perfilActivo.valorant.rr ?? 0} RR</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>PICO</span>
-                            <strong>{perfilActivo.valorant.pico || "—"}</strong>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="card-meta">Riot ID de VALORANT aún no vinculado en esta ficha.</p>
-                    )}
-                  </article>
-
-                  <article className="card">
-                    <div className="card-accent-top" style={{ background: "var(--cyan)" }} />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <h3 className="card-title">FORTNITE · EPIC GAMES</h3>
-                      <span className={`tag ${perfilActivo?.fortnite?.nombre ? "ok" : ""}`}>
-                        {perfilActivo?.fortnite?.nombre ? "VERIFICADO" : "PENDIENTE"}
-                      </span>
-                    </div>
-                    {perfilActivo?.fortnite?.nombre ? (
-                      <>
-                        <p className="card-meta">
-                          Epic ID: <strong style={{ color: "var(--text)" }}>{perfilActivo.fortnite.nombre}</strong>
-                        </p>
-                        <div className="stat-mini-grid">
-                          <div className="stat-mini-box">
-                            <span>VICTORIAS</span>
-                            <strong>{perfilActivo.fortnite.stats?.victorias ?? 0}</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>K / D</span>
-                            <strong>{perfilActivo.fortnite.stats?.kd ?? "—"}</strong>
-                          </div>
-                          <div className="stat-mini-box">
-                            <span>PARTIDAS</span>
-                            <strong>{perfilActivo.fortnite.stats?.partidas ?? "—"}</strong>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="card-meta">Cuenta de Epic Games aún no vinculada en esta ficha.</p>
-                    )}
-                  </article>
-                </div>
-
                 <div className="section-head">
                   <div className="section-head-titles">
                     <div className="eyebrow">COLECCIÓN OFICIAL</div>
@@ -3107,9 +2961,11 @@ export function App() {
                     );
                   })}
                 </div>
-
-                {isPc && desktop && (
-                  <section className="panel" style={{ marginTop: 22 }}>
+                      </>
+                    }
+                    configuracion={
+                      !viewingOtherPlayer && isPc && desktop ? (
+                        <section className="panel" style={{ marginTop: 22 }}>
                     <div className="panel-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <IconGear size={16} />
@@ -3254,6 +3110,9 @@ export function App() {
                       </span>
                     </div>
                   </section>
+                      ) : null
+                    }
+                  />
                 )}
               </>
             )}

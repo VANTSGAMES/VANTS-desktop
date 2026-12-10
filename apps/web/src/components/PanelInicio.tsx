@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { EmblemaRango } from "./EmblemaRango";
-import { IconBroadcast, IconCrosshair, IconGamepad, IconTrophy, IconUsers } from "./CarbonIcons";
+import { IconBroadcast, IconGamepad, IconTrophy, IconUsers } from "./CarbonIcons";
 import { RANGOS, rangoDeXp } from "../lib/rangos";
 import { openInApp, type TorneoDesktopItem } from "../lib/vantsApi";
 import type { TabLauncher } from "../lib/iaLauncher";
@@ -8,7 +8,8 @@ import type { TabLauncher } from "../lib/iaLauncher";
 /**
  * Inicio de VANTS PC: el mismo Panel VANTS que la portada de vants.cc con sesión
  * (vantsgames-web, client/src/pages/Home.tsx → Dashboard): saludo con el trofeo,
- * estadísticas globales, 4 tarjetas de acción, VANTS IA, rangos y torneos destacados.
+ * estadísticas globales, 4 tarjetas de acción, rangos y torneos destacados.
+ * VANTS IA no va aquí: se abre con el botón flotante «Ayuda IA».
  */
 
 const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -128,14 +129,6 @@ function CifraTile({ valor, cargando, etiqueta, icono, tono, extra }: { valor: n
   );
 }
 
-/** Chips de VANTS IA (los mismos de vants.cc). */
-const CHIPS_IA: { t: string; pregunta: string; icono: ReactNode }[] = [
-  { t: "Crear torneo", pregunta: "¿Cómo creo mi torneo y lo transmito?", icono: <IconTrophy size={13} /> },
-  { t: "Analizar stats", pregunta: "Analiza mis estadísticas y dime en qué mejorar", icono: <IconGamepad size={13} /> },
-  { t: "Gestionar equipo", pregunta: "¿Cómo creo o gestiono mi equipo?", icono: <IconUsers size={13} /> },
-  { t: "Ayuda", pregunta: "", icono: <IconCrosshair size={13} /> },
-];
-
 const ESTADO_TORNEO: Record<string, string> = { live: "En vivo", ongoing: "En vivo", upcoming: "Próximo", open: "Inscripciones", finished: "Finalizado" };
 
 export type CifrasInicio = { jugadores: number | null; torneos: number | null; equipos: number | null; enDirecto: number | null };
@@ -148,7 +141,6 @@ export function PanelInicio({
   cargando,
   torneos,
   ir,
-  preguntarIA,
   entrar,
 }: {
   nick: string;
@@ -159,11 +151,8 @@ export function PanelInicio({
   cargando: boolean;
   torneos: TorneoDesktopItem[];
   ir: (tab: TabLauncher) => void;
-  /** Abre VANTS IA y, si se da, le envía la pregunta. */
-  preguntarIA: (pregunta?: string) => void;
   entrar: () => void;
 }) {
-  const [texto, setTexto] = useState("");
   const estado = xp == null ? null : rangoDeXp(xp);
 
   const slides: Slide[] = [
@@ -197,27 +186,6 @@ export function PanelInicio({
         {ACCIONES.map((a, k) => (
           <TarjetaAccion key={a.t} a={a} k={k} onClick={() => ir(a.tab)} />
         ))}
-
-        <div className="pv-card pv-ia pv-a-ia" data-testid="inicio-ia">
-          <div className="pv-ia-cab">
-            <img src="./img/vants-ai-logo.webp" alt="" aria-hidden width={34} height={34} />
-            <div><div className="pv-ia-nombre">VANTS IA</div><div className="pv-ia-sub">Tu asistente inteligente</div></div>
-          </div>
-          <div className="pv-ia-chat">
-            <div className="pv-ia-burbuja">Hola, {conSesion ? nick : "jugador"} 👋<br />¿En qué te ayudo hoy?</div>
-          </div>
-          <form className="pv-ia-form" onSubmit={(e) => { e.preventDefault(); preguntarIA(texto); setTexto(""); }}>
-            <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregunta algo o dale una orden…" aria-label="Pregunta a VANTS IA" maxLength={500} />
-            <button type="submit" aria-label="Enviar a VANTS IA">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
-            </button>
-          </form>
-          <div className="pv-ia-chips">
-            {CHIPS_IA.map((c) => (
-              <button key={c.t} type="button" onClick={() => preguntarIA(c.pregunta)}>{c.icono} {c.t}</button>
-            ))}
-          </div>
-        </div>
 
         <div className="pv-card pv-a-rangos" data-testid="inicio-rangos">
           <div className="pv-card-cab">

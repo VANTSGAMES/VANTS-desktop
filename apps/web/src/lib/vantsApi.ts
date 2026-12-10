@@ -138,6 +138,8 @@ export interface VantsDesktopBridge {
   }>;
   quitApp?: () => Promise<{ ok: boolean }>;
   onDeepLink?: (listener: (action: { kind: string; tab?: string; gameId?: string; plataforma?: string; canal?: string; orden?: string }) => void) => () => void;
+  /** Último estado del actualizador (para no perder una descarga ya terminada). */
+  getUpdateStatus?: () => Promise<{ state: string; version?: string; percent?: number } | null>;
   onUpdateStatus?: (listener: (payload: { state: string; version?: string; percent?: number; message?: string }) => void) => () => void;
   // Voz «saca clip» y VANTS Clipper Cloud (clips.vants.cc)
   vozEstado?: () => Promise<VozEstado>;

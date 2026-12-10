@@ -7,7 +7,6 @@ import {
   IconCrosshair,
   IconGamepad,
   IconGlobe,
-  IconHeadset,
   IconHome,
   IconLiveDot,
   IconPulse,
@@ -18,15 +17,16 @@ import {
   IconUser,
   IconUsers,
   IconCrown,
-  IconBookmark,
-  IconRocket,
+  IconGear,
+  IconLogout,
+  IconExternal,
 } from "./CarbonIcons";
 import type { TabLauncher } from "../lib/iaLauncher";
 
 /**
  * Menú lateral del launcher igual que el de vants.cc con sesión (Layout.tsx → Sidebar):
- * buscador, selector de juego, bloque JUGAR con el rango, Estadísticas, Clips + VANTS PC,
- * Comunidad desplegable, tarjeta Equipo y pie fijo Marketplace · PRO · Soporte · Guía.
+ * buscador, selector de juego, bloque JUGAR con el rango, Estadísticas, Clips y biblioteca,
+ * Comunidad desplegable, tarjeta Equipo, Marketplace · PRO y abajo el perfil con su menú (como FACEIT).
  * Lo que vive en el launcher abre su pestaña; lo que solo existe en la web abre vants.cc.
  */
 
@@ -59,6 +59,11 @@ interface Props {
   jugadores: JugadorItem[];
   verJugador: (pid: string) => void;
   entrar: () => void;
+  /** Jugador con sesión para el pie del lateral (null = invitado). */
+  yo: { nombre: string; foto: string | null; xp: number } | null;
+  /** Abre el perfil propio en una pestaña (Juegos o Configuración). */
+  abrirPerfil: (pestana: "juegos" | "configuracion") => void;
+  cerrarSesion: () => void;
 }
 
 interface Pagina { label: string; claves?: string; accion: () => void }
@@ -219,6 +224,153 @@ function Enlace({ f }: { f: Fila }) {
   );
 }
 
+type Estado = "online" | "ausente" | "ocupado" | "invisible";
+const ESTADOS: { id: Estado; label: string; color: string }[] = [
+  { id: "online", label: "En línea", color: "#2bd65a" },
+  { id: "ausente", label: "Ausente", color: "#f5c542" },
+  { id: "ocupado", label: "No molestar", color: "#ff2b3d" },
+  { id: "invisible", label: "Invisible", color: "#8d949e" },
+];
+const CLAVE_ESTADO = "vants_estado_v1";
+function leerEstado(): Estado {
+  try {
+    const v = localStorage.getItem(CLAVE_ESTADO) as Estado | null;
+    return v && ESTADOS.some((e) => e.id === v) ? v : "online";
+  } catch {
+    return "online";
+  }
+}
+
+function IconInfo({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" strokeLinecap="round" />
+    </svg>
+  );
+}
+function IconAyuda({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Pie del lateral: el jugador y su menú (ordenado como el de FACEIT). */
+function PerfilPie(p: Pick<Props, "yo" | "ir" | "abrirPerfil" | "cerrarSesion" | "entrar" | "rangoNombre" | "rangoColor" | "isPc">) {
+  const [abierto, setAbierto] = useState(false);
+  const [sub, setSub] = useState<null | "estado" | "saber" | "org">(null);
+  const [estado, setEstado] = useState<Estado>(leerEstado);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const cerrar = (e: MouseEvent) => {
+      if (caja.current && !caja.current.contains(e.target as Node)) { setAbierto(false); setSub(null); }
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setAbierto(false); setSub(null); } };
+    document.addEventListener("mousedown", cerrar);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", cerrar); document.removeEventListener("keydown", esc); };
+  }, [abierto]);
+
+  const est = ESTADOS.find((e) => e.id === estado) || ESTADOS[0];
+  const hacer = (fn: () => void) => () => { setAbierto(false); setSub(null); fn(); };
+  const cambiarEstado = (e: Estado) => {
+    setEstado(e);
+    try { localStorage.setItem(CLAVE_ESTADO, e); } catch { /* ignorar */ }
+    setSub(null);
+  };
+
+  if (!p.yo) {
+    return (
+      <button type="button" className="rv-yo" onClick={p.entrar} data-testid="rail-perfil">
+        <span className="rv-yo-av"><img src="./brand/vants-mark.png" alt="" className="logo" /></span>
+        <span className="rv-yo-txt"><strong>Invitado</strong><small>Iniciar sesión</small></span>
+      </button>
+    );
+  }
+
+  const flecha = <IconChevronRight size={14} aria-hidden="true" />;
+  return (
+    <div className="rv-yo-caja" ref={caja}>
+      {abierto && (
+        <div className="rv-yo-menu" role="menu" aria-label="Menú del perfil">
+          <button type="button" role="menuitem" className="rv-yo-cab" onClick={hacer(() => p.abrirPerfil("juegos"))}>
+            <span className="rv-yo-av lg">{p.yo.foto ? <img src={p.yo.foto} alt="" /> : <img src="./brand/vants-mark.png" alt="" className="logo" />}</span>
+            <span className="rv-yo-txt"><strong>{p.yo.nombre}</strong><small>Ver perfil</small></span>
+          </button>
+          <div className="rv-yo-sep" />
+          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "estado"} onClick={() => setSub(sub === "estado" ? null : "estado")}>
+            <span className="rv-yo-dot" style={{ background: est.color }} aria-hidden="true" />
+            <span>{est.label}</span>{flecha}
+          </button>
+          {sub === "estado" && (
+            <div className="rv-yo-sub" role="menu">
+              {ESTADOS.map((e) => (
+                <button key={e.id} type="button" role="menuitemradio" aria-checked={e.id === estado} onClick={() => cambiarEstado(e.id)}>
+                  <span className="rv-yo-dot" style={{ background: e.color }} aria-hidden="true" /><span>{e.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="rv-yo-sep" />
+          <button type="button" role="menuitem" onClick={hacer(() => p.ir("ranking"))} title="Tu XP y rango VANTS">
+            <span className="rv-yo-xp" style={{ borderColor: p.rangoColor || "#ff6a1f" }} aria-hidden="true" />
+            <span>{p.yo.xp.toLocaleString("es-VE")} XP{p.rangoNombre ? ` · ${p.rangoNombre}` : ""}</span>
+          </button>
+          <div className="rv-yo-sep" />
+          <button type="button" role="menuitem" onClick={hacer(() => (p.isPc ? p.abrirPerfil("configuracion") : openInApp(WEB + "/perfil")))}>
+            <IconGear size={16} /><span>Ajustes</span>
+          </button>
+          <button type="button" role="menuitem" onClick={hacer(() => p.ir("planes"))}>
+            <IconStar size={16} /><span>Suscripciones</span>{flecha}
+          </button>
+          <button type="button" role="menuitem" onClick={hacer(() => p.ir("ia"))}>
+            <IconAyuda /><span>Soporte</span>
+          </button>
+          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "saber"} onClick={() => setSub(sub === "saber" ? null : "saber")}>
+            <IconInfo /><span>Saber más</span>{flecha}
+          </button>
+          {sub === "saber" && (
+            <div className="rv-yo-sub" role="menu">
+              <button type="button" role="menuitem" onClick={hacer(web("/guia"))}><span>Guía del jugador</span><IconExternal size={12} /></button>
+              <button type="button" role="menuitem" onClick={hacer(() => p.ir("legal"))}><span>Términos y privacidad</span></button>
+            </div>
+          )}
+          <div className="rv-yo-sep" />
+          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "org"} onClick={() => setSub(sub === "org" ? null : "org")}>
+            <span className="rv-yo-sin-ico" /><span>Organizadores</span>{flecha}
+          </button>
+          {sub === "org" && (
+            <div className="rv-yo-sub" role="menu">
+              <button type="button" role="menuitem" onClick={hacer(web("/torneos/crear"))}><span>Crear torneo</span><IconExternal size={12} /></button>
+              <button type="button" role="menuitem" onClick={hacer(() => p.ir("torneos"))}><span>Ver torneos</span></button>
+            </div>
+          )}
+          <div className="rv-yo-sep" />
+          <button type="button" role="menuitem" onClick={hacer(p.cerrarSesion)}>
+            <IconLogout size={16} /><span>Cerrar sesión</span>
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        className={"rv-yo" + (abierto ? " abierto" : "")}
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        onClick={() => { setAbierto((v) => !v); setSub(null); }}
+        data-testid="rail-perfil"
+      >
+        <span className="rv-yo-av">
+          {p.yo.foto ? <img src={p.yo.foto} alt="" /> : <img src="./brand/vants-mark.png" alt="" className="logo" />}
+          <i className="rv-yo-online" style={{ background: est.color }} aria-hidden="true" />
+        </span>
+        <span className="rv-yo-txt"><strong>{p.yo.nombre}</strong><small style={{ color: est.color }}>{est.label}</small></span>
+      </button>
+    </div>
+  );
+}
+
 export function RailVants(p: Props) {
   const { tab, ir } = p;
   const [statsAbierto, setStatsAbierto] = useState(false);
@@ -234,27 +386,25 @@ export function RailVants(p: Props) {
   ];
 
   const comunidad: Fila[] = [
-    { label: "Directos y hub", icono: <IconLiveDot size={13} />, activo: tab === "directos", accion: () => ir("directos") },
+    { label: "Directos", icono: <IconLiveDot size={13} />, accion: () => ir("directos") },
     { label: "Miembros", icono: <IconUsers size={14} />, accion: web("/sala") },
-    { label: "Eventos", icono: <IconRocket size={14} />, accion: web("/comunidad/eventos") },
-    { label: "Noticias", icono: <IconBookmark size={14} />, accion: web("/noticias") },
     { label: "Patrocinantes", icono: <IconGlobe size={14} />, accion: web("/patrocinadores") },
   ];
 
   const statsActivo = tab === "ranking";
   const clipsActivo = tab === "clips" || tab === "juegos" || tab === "shield";
-  const comunidadActiva = tab === "directos";
+  const comunidadActiva = false;
   const statsVisible = statsAbierto || statsActivo;
   const comunidadVisible = comunidadAbierta || comunidadActiva;
 
   const paginas: Pagina[] = [
     ...JUEGOS_RAIL.map((j) => ({ label: j.nombre, claves: j.corto + " track estadisticas", accion: web(`/track/${j.id}`) })),
     ...jugar.map((f) => ({ label: f.label, accion: f.accion })),
-    { label: "Mis estadísticas", claves: "stats", accion: () => ir("ranking") },
+    { label: "Mis estadísticas", claves: "stats perfil", accion: () => (p.conSesion ? p.abrirPerfil("juegos") : p.entrar()) },
     { label: "VANTS Track", claves: "todos los juegos", accion: web("/track") },
     { label: "Ranking global", claves: "elo xp", accion: () => ir("ranking") },
     { label: "Clips", claves: "clipper replay", accion: () => ir("clips") },
-    { label: "Biblioteca PC", claves: "juegos vants pc", accion: () => ir("juegos") },
+    ...(p.isPc ? [{ label: "Biblioteca", claves: "juegos instalados", accion: () => ir("juegos") }] : []),
     ...comunidad.map((f) => ({ label: f.label, accion: f.accion })),
     { label: "Buscar equipo", claves: "lfg scrims compañeros", accion: () => ir("lfg") },
     { label: "Marketplace", claves: "tienda", accion: () => ir("tienda") },
@@ -295,7 +445,7 @@ export function RailVants(p: Props) {
         {/* Estadísticas */}
         <div className={"rv-card" + (statsActivo ? " activo-card" : "")}>
           <div className="rv-row-head">
-            <button type="button" className={"rv-single" + (statsActivo ? " activo" : "")} onClick={() => ir("ranking")}>
+            <button type="button" className={"rv-single" + (statsActivo ? " activo" : "")} onClick={() => (p.conSesion ? p.abrirPerfil("juegos") : ir("ranking"))}>
               <IconPulse size={16} />
               <span>Estadísticas</span>
             </button>
@@ -311,6 +461,10 @@ export function RailVants(p: Props) {
           </div>
           {statsVisible && (
             <div className="rv-sublist">
+              <button type="button" className="rv-sublink" onClick={() => (p.conSesion ? p.abrirPerfil("juegos") : p.entrar())}>
+                <IconUser size={14} />
+                <span>Mis estadísticas</span>
+              </button>
               <button type="button" className={"rv-sublink" + (statsActivo ? " activo" : "")} onClick={() => ir("ranking")}>
                 <IconTrophy size={14} />
                 <span>Ranking global</span>
@@ -319,11 +473,13 @@ export function RailVants(p: Props) {
           )}
         </div>
 
-        {/* Clips y VANTS PC */}
+        {/* Clips, biblioteca y Shield («VANTS PC» solo se anuncia en la web) */}
         <div className={"rv-card" + (clipsActivo ? " activo-card" : "")}>
           <div className="rv-list">
             <Enlace f={{ label: "Clips", icono: <IconClapper size={16} />, activo: tab === "clips", accion: () => ir("clips"), pill: p.clips ? String(p.clips) : undefined, pillSuave: true }} />
-            <Enlace f={{ label: "VANTS PC", icono: <IconGamepad size={16} />, activo: tab === "juegos", accion: () => ir("juegos"), pill: "APP", pillSuave: true }} />
+            {p.isPc && (
+              <Enlace f={{ label: "Biblioteca", icono: <IconGamepad size={16} />, activo: tab === "juegos", accion: () => ir("juegos") }} />
+            )}
             {p.isPc && (
               <Enlace f={{ label: "VANTS Shield", icono: <IconShield size={16} />, activo: tab === "shield", accion: () => ir("shield"), pill: p.shieldAlerta ? "!" : "OK", pillSuave: !p.shieldAlerta }} />
             )}
@@ -380,20 +536,7 @@ export function RailVants(p: Props) {
             <span>PRO</span>
           </button>
         </div>
-        <div className="rv-foot-sub">
-          <button type="button" className={tab === "ia" ? "activo" : undefined} onClick={() => ir("ia")}>
-            <IconHeadset size={13} />
-            <span>Soporte</span>
-          </button>
-          <button type="button" onClick={web("/guia")}>
-            <IconGlobe size={13} />
-            <span>Guía</span>
-          </button>
-          <button type="button" className={tab === "legal" ? "activo" : undefined} onClick={() => ir("legal")}>
-            <IconShield size={13} />
-            <span>Legal</span>
-          </button>
-        </div>
+        <PerfilPie yo={p.yo} ir={ir} abrirPerfil={p.abrirPerfil} cerrarSesion={p.cerrarSesion} entrar={p.entrar} rangoNombre={p.rangoNombre} rangoColor={p.rangoColor} isPc={p.isPc} />
       </div>
     </aside>
   );

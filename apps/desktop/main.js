@@ -233,7 +233,14 @@ function createTray() {
   return tray;
 }
 
+/** Último estado del actualizador: la ventana lo pide al cargar por si la descarga ya terminó. */
+let ultimoEstadoActualizacion = null;
+
 function emitUpdateStatus(payload) {
+  // «downloaded» no se pisa con comprobaciones posteriores: el botón «Actualizar» debe seguir visible.
+  if (!(ultimoEstadoActualizacion && ultimoEstadoActualizacion.state === 'downloaded' && payload.state !== 'downloaded')) {
+    ultimoEstadoActualizacion = payload;
+  }
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('banter:update-status', {
       currentVersion: app.getVersion(),
@@ -986,12 +993,16 @@ ipcMain.handle('banter:check-updates', async () => {
     return { supported: true, error: String((err && err.message) || 'update_check_failed') };
   }
 });
+ipcMain.handle('banter:get-update-status', () => ultimoEstadoActualizacion);
 ipcMain.handle('banter:install-update', () => {
-  if (actualizadorActivo()) {
-    autoUpdater.quitAndInstall(false, true);
-    return { ok: true };
+  if (!actualizadorActivo()) return { ok: false };
+  if (!ultimoEstadoActualizacion || ultimoEstadoActualizacion.state !== 'downloaded') {
+    return { ok: false, reason: 'not_downloaded' };
   }
-  return { ok: false };
+  // Cierra de verdad (sin quedarse en la bandeja), instala y vuelve a abrir VANTS PC.
+  isQuitting = true;
+  setImmediate(() => autoUpdater.quitAndInstall(false, true));
+  return { ok: true };
 });
 
 let dejarDeVigilarClipper = null;

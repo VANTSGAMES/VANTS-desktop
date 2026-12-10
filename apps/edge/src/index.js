@@ -1,5 +1,5 @@
 /**
- * Banter Edge Worker (Cloudflare Workers)
+ * VANTS Edge Worker (Cloudflare Workers) — nombre interno heredado: banter-edge
  * -----------------------------------------------------------------------------
  * Cumple la especificación IAB one-hop de NitroPay para /ads.txt:
  *   GET /ads.txt -> 301 Permanent Redirect a https://api.nitropay.com/v1/ads-<NITROPAY_SITE_ID>.txt

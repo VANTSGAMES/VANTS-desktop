@@ -6,6 +6,8 @@ import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { LoginGate } from "./components/LoginGate";
+import { LegalConsent, LegalPanel } from "./components/LegalPanel";
+import { legalAceptado, registrarAceptacion } from "./lib/legal";
 import { LfgDesktopPanel, TiendaDesktopPanel, TorneosDesktopPanel } from "./components/TorneosLfgPanel";
 import { contextoLauncher, type OrdenIA, type TabLauncher } from "./lib/iaLauncher";
 import type { NubeEntrada } from "@banter/core";
@@ -139,7 +141,7 @@ type TabId = TabLauncher;
 const NOMBRE_TAB: Record<TabId, string> = {
   inicio: "Inicio", torneos: "Torneos", lfg: "Scrims & LFG", juegos: "Biblioteca", clips: "Clips PC",
   directos: "Directos", ranking: "Ranking", tienda: "Tienda", perfil: "tu Perfil", planes: "Planes",
-  shield: "VANTS Shield", ia: "VANTS IA",
+  shield: "VANTS Shield", ia: "VANTS IA", legal: "Legal y privacidad",
 };
 
 const ERRORES_NUBE: Record<string, string> = {
@@ -642,6 +644,17 @@ export function App() {
       return true;
     }
   });
+  // Check-in de VANTS Shield: torneo para el que el jugador activó el heartbeat (no se guarda entre arranques).
+  const [torneoShield, setTorneoShield] = useState<{ slug: string; nombre: string } | null>(null);
+  const [torneoShieldSel, setTorneoShieldSel] = useState("");
+  // Términos y Privacidad de vants.cc: se aceptan una vez por versión y equipo, antes del login.
+  const [legalOk, setLegalOk] = useState<boolean>(() => {
+    try {
+      return legalAceptado(localStorage);
+    } catch {
+      return false;
+    }
+  });
 
   const navigateTab = (next: TabId) => {
     setTab((prev) => {
@@ -954,25 +967,45 @@ export function App() {
     return undefined;
   }, [desktop]);
 
-  // Puente VANTS Sentinel AI: envía heartbeat firmado HMAC cada 30s durante la sesión en VANTS PC
+  // Puente VANTS Sentinel AI: heartbeat firmado HMAC cada 30s SOLO durante el check-in de un torneo
+  // (EULA §04 y Privacidad §05). Sin sesión o sin torneo activo no se envía nada.
   useEffect(() => {
     if (!desktop || !desktop.startShieldHeartbeat) return undefined;
-    if (!session?.token) {
+    if (!session?.token || !torneoShield) {
       void desktop.stopShieldHeartbeat?.();
+      if (!session?.token && torneoShield) setTorneoShield(null); // cerrar sesión termina el check-in
       return undefined;
     }
     const offHb = desktop.onShieldHeartbeat?.((state) => {
       if (state.shieldReport) setShieldReport(state.shieldReport);
     });
-    void desktop.startShieldHeartbeat({
-      accessToken: session.token,
-      nick: session.user?.name,
-    });
+    void desktop
+      .startShieldHeartbeat({
+        accessToken: session.token,
+        torneoId: torneoShield.slug,
+        nick: session.user?.name,
+      })
+      .then((r) => {
+        if (!r.ok) {
+          setTorneoShield(null);
+          showToast(`No se pudo activar VANTS Shield (${r.error || "error"}).`);
+        }
+      });
     return () => {
       offHb?.();
       void desktop.stopShieldHeartbeat?.();
     };
-  }, [desktop, session?.token, session?.user?.name]);
+  }, [desktop, session?.token, session?.user?.name, torneoShield]);
+
+  // El check-in termina solo cuando el torneo deja de estar abierto o en juego.
+  useEffect(() => {
+    if (!torneoShield) return;
+    const t = torneos.find((x) => x.slug === torneoShield.slug);
+    if (t && t.estado !== "upcoming" && t.estado !== "ongoing") {
+      setTorneoShield(null);
+      showToast(`Torneo ${t.nombre} finalizado: VANTS Shield desactivado.`);
+    }
+  }, [torneos, torneoShield]);
 
   // Auto-rotación suave del Hero Banner (pausable al cambiar de pestaña)
   useEffect(() => {
@@ -1378,7 +1411,17 @@ export function App() {
   return (
     <div className="vants-shell">
       {/* ── Pantalla de acceso estilo cliente competitivo (opcional / saltable) ── */}
-      {showLoginGate && !session && (
+      {!legalOk && (
+        <LegalConsent
+          onAceptar={() => {
+            try { registrarAceptacion(localStorage); } catch { /* ignorar */ }
+            setLegalOk(true);
+          }}
+          onSalir={isPc ? () => void desktop?.quitApp?.() : undefined}
+        />
+      )}
+
+      {legalOk && showLoginGate && !session && (
         <LoginGate
           onSuccess={(sess) => {
             setSession(sess);
@@ -1631,6 +1674,12 @@ export function App() {
 
           {/* Footer: Tienda + Perfil del jugador */}
           <div className="fc-sb-footer">
+            <button type="button" className={`fc-sb-item ${tab === "legal" ? "active" : ""}`} onClick={() => navigateTab("legal")}>
+              <span className="fc-sb-item-left">
+                <IconShield size={15} style={{ color: "#9ba0af" }} />
+                <span>Legal y privacidad</span>
+              </span>
+            </button>
             <button type="button" className={`fc-sb-item ${tab === "tienda" ? "active" : ""}`} onClick={() => navigateTab("tienda")}>
               <span className="fc-sb-item-left">
                 <IconStar size={15} style={{ color: "#f5c044" }} />
@@ -3450,6 +3499,10 @@ export function App() {
                           <IconLogout size={13} />
                           <span>SALIR POR COMPLETO</span>
                         </button>
+                        <button type="button" className="btn sm" onClick={() => navigateTab("legal")}>
+                          <IconShield size={13} />
+                          <span>TÉRMINOS Y PRIVACIDAD</span>
+                        </button>
                       </div>
                       <span className="card-meta" style={{ fontSize: 11 }}>
                         Instancia única · ID cc.vants.desktop{launcherCfg?.launches ? ` · ${launcherCfg.launches} inicios` : ""}
@@ -3616,6 +3669,17 @@ export function App() {
             {/* ==================== VANTS IA ==================== */}
             {tab === "ia" && <VantsIA token={session?.token ?? null} contexto={contextoIA} ejecutar={ejecutarOrdenIA} />}
 
+            {/* ==================== LEGAL Y PRIVACIDAD ==================== */}
+            {tab === "legal" && (
+              <section className="panel" data-testid="vants-legal-tab">
+                <div className="panel-head" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                  <IconShield size={16} />
+                  <strong>LEGAL Y PRIVACIDAD</strong>
+                </div>
+                <LegalPanel />
+              </section>
+            )}
+
             {/* ==================== VANTS SHIELD (PC) ==================== */}
             {tab === "shield" && isPc && (
               <>
@@ -3679,6 +3743,69 @@ export function App() {
                     <button type="button" className="btn primary sm" onClick={() => setTab("perfil")}>
                       <span>INICIAR SESIÓN</span>
                     </button>
+                  </section>
+                )}
+
+                {session && (
+                  <section className="panel shield-checkin" data-testid="shield-checkin" style={{ marginBottom: 16 }}>
+                    <div className="panel-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <IconShield size={16} />
+                        <strong>CHECK-IN DE TORNEO</strong>
+                      </div>
+                      <span className="tag" style={{ color: torneoShield ? "var(--green)" : "var(--muted)" }}>
+                        {torneoShield ? "SHIELD ACTIVO" : "SHIELD EN PAUSA"}
+                      </span>
+                    </div>
+                    {torneoShield ? (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
+                        <p className="card-meta" style={{ margin: 0 }}>
+                          Verificando tu equipo para <b>{torneoShield.nombre}</b> cada 30 segundos. Se detiene al terminar el
+                          torneo, al cerrar sesión o al cerrar VANTS PC.
+                        </p>
+                        <button type="button" className="btn sm" onClick={() => { setTorneoShield(null); showToast("Check-in terminado: VANTS Shield en pausa."); }}>
+                          <span>TERMINAR CHECK-IN</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+                        <p className="card-meta" style={{ margin: 0 }}>
+                          VANTS Shield solo envía datos durante un torneo. Al activarlo se envían a VANTS una huella cifrada de
+                          tu equipo, el estado de los anti-cheats y las herramientas de trampas detectadas.{" "}
+                          <button type="button" className="link-btn" onClick={() => navigateTab("legal")}>Ver qué se envía</button>
+                        </p>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          <select
+                            value={torneoShieldSel}
+                            onChange={(e) => setTorneoShieldSel(e.target.value)}
+                            aria-label="Torneo para el check-in"
+                            style={{ flex: "1 1 240px", minWidth: 0, padding: "8px 10px", borderRadius: 8, background: "var(--carbon-2)", color: "var(--text)", border: "1px solid var(--line)" }}
+                          >
+                            <option value="">Elige tu torneo…</option>
+                            {torneos
+                              .filter((t) => t.estado === "upcoming" || t.estado === "ongoing")
+                              .map((t) => (
+                                <option key={t.slug} value={t.slug}>
+                                  {t.nombre}{t.estado === "ongoing" ? " · en juego" : ""}
+                                </option>
+                              ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="btn primary sm"
+                            disabled={!torneoShieldSel}
+                            onClick={() => {
+                              const t = torneos.find((x) => x.slug === torneoShieldSel);
+                              if (!t) return;
+                              setTorneoShield({ slug: t.slug, nombre: t.nombre });
+                              showToast(`VANTS Shield activo para ${t.nombre}.`);
+                            }}
+                          >
+                            <span>ACTIVAR SHIELD</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </section>
                 )}
 

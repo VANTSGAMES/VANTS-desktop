@@ -57,6 +57,7 @@ const {
   OFFICIAL_ANTICHEATS,
   FLAGGED_TOOLS,
   HEARTBEAT_INTERVAL_MS,
+  normalizarTorneoId,
   sendSignedAcHeartbeat,
 } = require('./shieldHeartbeat');
 
@@ -489,7 +490,9 @@ ipcMain.handle('vants:launch-game', async (_evt, gameId) => {
 
 ipcMain.handle('vants:open-external', async (_evt, url) => {
   const safe = String(url || '').trim();
-  if (!/^https:\/\//i.test(safe)) return { ok: false, error: 'url_invalida' };
+  // https:// o un mailto: con una sola dirección (contacto de los textos legales)
+  const esMailto = /^mailto:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(safe);
+  if (!/^https:\/\//i.test(safe) && !esMailto) return { ok: false, error: 'url_invalida' };
   try {
     await shell.openExternal(safe);
     return { ok: true };
@@ -656,6 +659,7 @@ function stopAcHeartbeatLoop() {
 
 async function runAcHeartbeatOnce() {
   if (!acHeartbeatConfig || !acHeartbeatConfig.accessToken) return { ok: false, error: 'sin_sesion' };
+  if (!acHeartbeatConfig.torneoId) return { ok: false, error: 'sin_torneo' };
   const report = await runVantsShieldCheck();
   const res = await sendSignedAcHeartbeat({
     accessToken: acHeartbeatConfig.accessToken,
@@ -671,18 +675,17 @@ async function runAcHeartbeatOnce() {
   return res;
 }
 
-// ── IPC: VANTS Shield (verificación de integridad + heartbeat firmado cada 30s) ──
+// ── IPC: VANTS Shield (verificación local + heartbeat firmado cada 30s solo en check-in de torneo) ──
 ipcMain.handle('vants:shield-check', () => runVantsShieldCheck());
 ipcMain.handle('vants:shield-start-heartbeat', async (_evt, payload) => {
   const token = String((payload && payload.accessToken) || '').trim();
-  if (!token) {
-    stopAcHeartbeatLoop();
-    return { ok: false, error: 'sin_sesion' };
-  }
+  const torneoId = normalizarTorneoId(payload && payload.torneoId);
   stopAcHeartbeatLoop();
+  if (!token) return { ok: false, error: 'sin_sesion' };
+  if (!torneoId) return { ok: false, error: 'sin_torneo' };
   acHeartbeatConfig = {
     accessToken: token,
-    torneoId: payload && payload.torneoId ? String(payload.torneoId) : null,
+    torneoId,
     nick: payload && payload.nick ? String(payload.nick) : null,
   };
   const first = await runAcHeartbeatOnce();

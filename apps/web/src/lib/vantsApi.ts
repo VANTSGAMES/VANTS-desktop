@@ -117,7 +117,8 @@ export interface VantsDesktopBridge {
   openClipFile: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
   revealClipFolder: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
   runShieldCheck: () => Promise<ShieldReport>;
-  startShieldHeartbeat?: (payload: { accessToken: string; torneoId?: string; nick?: string }) => Promise<{ ok: boolean; intervalMs?: number; error?: string }>;
+  /** Solo durante el check-in de un torneo: sin torneoId el proceso principal responde error "sin_torneo". */
+  startShieldHeartbeat?: (payload: { accessToken: string; torneoId: string; nick?: string }) => Promise<{ ok: boolean; intervalMs?: number; error?: string }>;
   stopShieldHeartbeat?: () => Promise<{ ok: boolean }>;
   onShieldHeartbeat?: (listener: (state: { ok: boolean; ac?: { badge?: string; vanguard_on?: boolean; faceit_ac_on?: boolean }; updatedAt?: string; error?: string; shieldReport?: ShieldReport }) => void) => () => void;
   /** `store: true` en el build de Microsoft Store (AppX/MSIX): se actualiza desde la Store. */

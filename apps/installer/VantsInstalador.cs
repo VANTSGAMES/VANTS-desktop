@@ -91,6 +91,7 @@ namespace Vants.Instalador
         readonly Border barraRelleno;
         readonly TextBlock textoEstado;
         readonly TextBlock textoPorcentaje;
+        readonly TextBlock textoInfo;
         string rutaInstalada;
 
         public Ventana(string destinoElevado)
@@ -203,19 +204,15 @@ namespace Vants.Instalador
 
             enlaceOpciones = new TextBlock
             {
-                Text = "OPCIONES AVANZADAS  ▾", Foreground = Brushes.White, FontFamily = bahn, FontSize = 14,
+                Text = "OPCIONES AVANZADAS", Foreground = Brushes.White, FontFamily = bahn, FontSize = 14,
                 Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0), Effect = sombra
             };
             enlaceOpciones.MouseEnter += (s, e) => enlaceOpciones.Foreground = new SolidColorBrush(Rojo);
             enlaceOpciones.MouseLeave += (s, e) => enlaceOpciones.Foreground = Brushes.White;
-            enlaceOpciones.MouseLeftButtonUp += (s, e) =>
-            {
-                bool abrir = panelOpciones.Visibility != Visibility.Visible;
-                panelOpciones.Visibility = abrir ? Visibility.Visible : Visibility.Collapsed;
-                enlaceOpciones.Text = "OPCIONES AVANZADAS  " + (abrir ? "▴" : "▾");
-            };
+            // Opciones avanzadas abre directamente la ventana de Windows para elegir la carpeta
+            enlaceOpciones.MouseLeftButtonUp += (s, e) => ElegirCarpeta();
             pila.Children.Add(enlaceOpciones);
-            pila.Children.Add(new TextBlock
+            pila.Children.Add(textoInfo = new TextBlock
             {
                 Text = "VANTS PC + Clipper   |   Descarga aprox. 160 MB", FontFamily = new FontFamily("Bahnschrift, Segoe UI"), FontSize = 13,
                 Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), Effect = sombra
@@ -253,9 +250,24 @@ namespace Vants.Instalador
             };
             pila.Children.Add(panelOpciones);
 
-            if (Programa.AbrirOpciones) { panelOpciones.Visibility = Visibility.Visible; enlaceOpciones.Text = "OPCIONES AVANZADAS  \u25B4"; }
             if (destinoElevado != null)
                 Loaded += async (s, e) => await Instalar(destinoElevado);
+        }
+
+        void ElegirCarpeta()
+        {
+            using (var d = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = "Elige la carpeta donde se instalará VANTS",
+                SelectedPath = System.IO.Path.GetDirectoryName(cajaRuta.Text.TrimEnd('\\')) ?? cajaRuta.Text,
+                ShowNewFolderButton = true
+            })
+            {
+                if (d.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                cajaRuta.Text = d.SelectedPath.TrimEnd('\\').EndsWith("VANTS", StringComparison.OrdinalIgnoreCase)
+                    ? d.SelectedPath : System.IO.Path.Combine(d.SelectedPath, "VANTS");
+                textoInfo.Text = "Se instalará en: " + cajaRuta.Text;
+            }
         }
 
         // ── Instalación ────────────────────────────────────────────────

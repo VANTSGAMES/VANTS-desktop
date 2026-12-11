@@ -4,6 +4,7 @@ import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista }
 import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
 import { AccesosPie, type MenuAppProps } from "./MenuApp";
+import { Campana } from "./Campana";
 import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaEventos, VistaHistorial, VistaInventario, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
@@ -203,7 +204,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
         <header className="vp-barra">
           <div className="vp-barra-izq">{barra}</div>
           <div className="vp-yo">
-            <span className="vp-campana" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" /></svg></span>
+            <Campana token={token} irVista={(x) => setVista(x as VistaP)} />
             {v?.icono && <img src={v.icono} alt="" className="vp-yo-rango" />}
             <div>
               <strong>{v?.riot ? v.riot.split("#")[0] : miNick || "Invitado"}{v?.riot?.includes("#") && <em> #{v.riot.split("#")[1]}</em>}</strong>

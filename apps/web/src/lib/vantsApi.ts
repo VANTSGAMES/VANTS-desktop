@@ -452,6 +452,50 @@ export async function misCreditos(token: string): Promise<{ saldo: number; tope:
   }
 }
 
+export interface NotificacionVants { id: number; tipo: string; titulo: string; cuerpo: string | null; url: string | null; creada: string; leida: boolean }
+
+export async function leerNotificaciones(token: string): Promise<{ sin_leer: number; notificaciones: NotificacionVants[] } | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/notificaciones", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    const j = (await res.json().catch(() => ({}))) as { sin_leer?: number; notificaciones?: NotificacionVants[] };
+    return { sin_leer: Number(j.sin_leer) || 0, notificaciones: Array.isArray(j.notificaciones) ? j.notificaciones : [] };
+  } catch {
+    return null;
+  }
+}
+
+export async function marcarNotificacionesLeidas(token: string): Promise<void> {
+  await fetch(VANTS_INT_ORIGIN + "/notificaciones/leer", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => null);
+}
+
+export interface RecompensasVants {
+  premios: { motivo: string; texto: string; creditos: number }[];
+  clips_dia: number;
+  pase: { coste: number; dias: number };
+  ganadas: { motivo: string; texto: string; creditos: number; creado: string }[];
+}
+
+export async function leerRecompensas(token: string): Promise<RecompensasVants | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/recompensas", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    return (await res.json()) as RecompensasVants;
+  } catch {
+    return null;
+  }
+}
+
+export async function cambiarCreditosPorPase(token: string): Promise<{ ok: boolean; dias?: number; hasta?: string; saldo?: number; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/recompensas/pase", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; dias?: number; hasta?: string; saldo?: number; error?: string };
+    return j.ok ? { ok: true, dias: j.dias, hasta: j.hasta, saldo: j.saldo } : { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}
+
 export async function startEmailOtp(email: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(VANTS_INT_ORIGIN + "/auth/email/start", {

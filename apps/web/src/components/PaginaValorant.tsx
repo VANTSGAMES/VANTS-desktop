@@ -3,7 +3,7 @@ import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type Jugado
 import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
 import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
-import { MenuApp, type MenuAppProps } from "./MenuApp";
+import { AccesosPie, type MenuAppProps } from "./MenuApp";
 import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaEventos, VistaHistorial, VistaInventario, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
@@ -117,7 +117,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
   const datos: DatosMas = {
     v, jugadores, miNick, foto, torneos, equipos, planes, pagar, pagando,
     insigniasCat, misInsignias, jugar, abrirIA,
-    ir: (t) => ir(t), irVista: (x) => setVista(x as VistaP),
+    ir: (t) => (t === "legal" ? menu.ir("legal") : ir(t)), irVista: (x) => setVista(x as VistaP),
   };
   const ponerFiltro = (f: string) => setFiltros((x) => ({ ...x, [vista]: f }));
   const pestanas = (lista: [string, string][]) => (
@@ -193,7 +193,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
               <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H4" /></svg>
             </button>
           )}
-          <MenuApp {...menu} />
+          <AccesosPie p={menu} />
         </div>
       </nav>
 
@@ -207,7 +207,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
               <strong>{v?.riot ? v.riot.split("#")[0] : miNick || "Invitado"}{v?.riot?.includes("#") && <em> #{v.riot.split("#")[1]}</em>}</strong>
               <small>{v?.tier ? `${v.tier}${v.rr != null ? ` · ${v.rr} RR` : ""}` : token ? "Sin rango" : "Sin sesión"}</small>
             </div>
-            <span className="vp-yo-av">{foto ? <img src={foto} alt="" referrerPolicy="no-referrer" /> : <img src="./brand/vants-mark.png" alt="" />}</span>
+            <button type="button" className="vp-yo-av" onClick={() => menu.ir("perfil")} title="Mi perfil" aria-label="Mi perfil">{foto ? <img src={foto} alt="" referrerPolicy="no-referrer" /> : <img src="./brand/vants-mark.png" alt="" />}</button>
           </div>
         </header>
 

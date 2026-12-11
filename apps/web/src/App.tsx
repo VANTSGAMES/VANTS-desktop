@@ -1680,7 +1680,7 @@ export function App() {
                         </button>
                         {(() => {
                           const ac = ANTICHEAT_JUEGO[g.id];
-                          const activo = ac ? Boolean(shieldReport?.activeAntiCheats.some((x) => x.id === ac.id)) : false;
+                          const activo = ac ? Boolean(shieldReport?.activeAntiCheats?.some((x) => x.id === ac.id)) : false;
                           return (
                             <div className={`launcher-online ${ac && !activo ? "inactivo" : ""}`} title={ac ? `${ac.nombre}: ${activo ? "activo" : "no detectado"}` : "Sin anti-cheat de kernel"}>
                               <i /> {ac ? `${ac.nombre} ${activo ? "activo" : "inactivo"}` : "Listo para jugar"}

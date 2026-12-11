@@ -17,6 +17,14 @@ const desktopApi = {
   launchGame: (gameId) => ipcRenderer.invoke('vants:launch-game', String(gameId || '')),
   openExternal: (url) => ipcRenderer.invoke('vants:open-external', String(url || '')),
   openInAppModal: (url) => ipcRenderer.invoke('vants:open-inapp-modal', String(url || '')),
+  // Inicio de sesión dentro del launcher (Google, Discord, Windows Hello)
+  authOAuth: (proveedor) => ipcRenderer.invoke('vants:auth-oauth', String(proveedor || '')),
+  authHelloEstado: () => ipcRenderer.invoke('vants:auth-hello-estado'),
+  authHelloActivar: () => ipcRenderer.invoke('vants:auth-hello-activar'),
+  authHelloEntrar: () => ipcRenderer.invoke('vants:auth-hello-entrar'),
+  authHelloQuitar: () => ipcRenderer.invoke('vants:auth-hello-quitar'),
+  authRecordar: (rt) => ipcRenderer.invoke('vants:auth-recordar', String(rt || '')),
+  authSalir: () => ipcRenderer.invoke('vants:auth-salir'),
   // Directo de Twitch/Kick dentro del launcher (reproductor + chat)
   verDirecto: (plataforma, canal, nombre) => ipcRenderer.invoke('vants:ver-directo', { plataforma: String(plataforma || ''), canal: String(canal || ''), nombre: String(nombre || '') }),
 

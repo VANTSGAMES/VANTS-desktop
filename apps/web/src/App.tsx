@@ -73,6 +73,7 @@ import {
   openInApp,
   openUrl,
   saveSession,
+  salirDelLauncher,
   startEmailOtp,
   verifyEmailOtp,
   type AuthSession,
@@ -775,6 +776,7 @@ export function App() {
 
   const handleLogout = () => {
     saveSession(null);
+    salirDelLauncher();
     setSession(null);
     setMyPid(null);
     setPerfilActivo(null);

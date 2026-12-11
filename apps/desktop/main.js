@@ -13,7 +13,8 @@
  *        arranque conjunto mediante el puente local (clipperBridge.js).
  */
 
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage, Tray, Menu, session } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, Notification, nativeImage, Tray, Menu, session, safeStorage } = require('electron');
+const { crearAuthLauncher } = require('./authLauncher');
 const { abrirVisorDirecto } = require('./visorDirecto');
 const { estadoAntiCheats } = require('./antiCheat');
 const puente = require('./clipperBridge');
@@ -507,6 +508,23 @@ ipcMain.handle('vants:open-external', async (_evt, url) => {
     return { ok: false, error: String((err && err.message) || 'open_error') };
   }
 });
+
+// Inicio de sesión dentro del launcher: Google, Discord y Windows Hello (sin abrir el navegador).
+const authLauncher = crearAuthLauncher({
+  app,
+  BrowserWindow,
+  safeStorage,
+  getParent: () => mainWindow,
+  icono: path.join(__dirname, 'build', 'icon.png'),
+});
+ipcMain.handle('vants:auth-oauth', (_evt, proveedor) => authLauncher.oauth(String(proveedor || '')));
+ipcMain.handle('vants:auth-hello-estado', () => authLauncher.helloEstado());
+ipcMain.handle('vants:auth-hello-activar', () => authLauncher.helloActivar());
+ipcMain.handle('vants:auth-hello-entrar', () => authLauncher.helloEntrar());
+ipcMain.handle('vants:auth-hello-quitar', () => authLauncher.helloQuitar());
+// Tras entrar con código de correo, la página pasa el refresh token para poder activar Windows Hello.
+ipcMain.handle('vants:auth-recordar', (_evt, rt) => { authLauncher.recordar(String(rt || '')); return { ok: true }; });
+ipcMain.handle('vants:auth-salir', () => { authLauncher.olvidar(); return { ok: true }; });
 
 // Ventana modal integrada dentro de VANTS.exe para membresías / perfil sin salir de la app
 ipcMain.handle('vants:open-inapp-modal', (_evt, url) => {

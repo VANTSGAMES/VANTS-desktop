@@ -111,6 +111,13 @@ export interface VantsDesktopBridge {
   launchGame: (gameId: string) => Promise<{ ok: boolean; error?: string }>;
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
   openInAppModal?: (url: string) => Promise<{ ok: boolean; error?: string }>;
+  authOAuth?: (proveedor: string) => Promise<{ ok: boolean; session?: AuthSession; error?: string }>;
+  authHelloEstado?: () => Promise<{ disponible: boolean; motivo: string; activo: boolean }>;
+  authHelloActivar?: () => Promise<{ ok: boolean; error?: string }>;
+  authHelloEntrar?: () => Promise<{ ok: boolean; session?: AuthSession; error?: string }>;
+  authHelloQuitar?: () => Promise<{ ok: boolean }>;
+  authRecordar?: (rt: string) => Promise<{ ok: boolean }>;
+  authSalir?: () => Promise<{ ok: boolean }>;
   verDirecto?: (plataforma: string, canal: string, nombre?: string) => Promise<{ ok: boolean; error?: string }>;
   scanCortexClips: () => Promise<{ folders: string[]; clips: LocalClipItem[] }>;
   clipThumb?: (filePath: string) => Promise<{ ok: boolean; dataUrl?: string }>;
@@ -350,6 +357,48 @@ export function saveSession(sess: AuthSession | null): void {
   }
 }
 
+function puenteAuth() {
+  return typeof window !== "undefined" ? (window as unknown as { banterDesktop?: VantsDesktopBridge }).banterDesktop : undefined;
+}
+
+/** Google o Discord dentro del launcher (ventana propia, sin abrir el navegador). */
+export async function entrarConProveedor(proveedor: "google" | "discord"): Promise<{ ok: boolean; session?: AuthSession; error?: string }> {
+  const b = puenteAuth();
+  if (!b?.authOAuth) return { ok: false, error: "solo_launcher" };
+  const r = await b.authOAuth(proveedor);
+  if (r.ok && r.session) saveSession(r.session);
+  return r;
+}
+
+export async function estadoWindowsHello(): Promise<{ disponible: boolean; activo: boolean }> {
+  const b = puenteAuth();
+  if (!b?.authHelloEstado) return { disponible: false, activo: false };
+  try {
+    const r = await b.authHelloEstado();
+    return { disponible: r.disponible, activo: r.activo };
+  } catch {
+    return { disponible: false, activo: false };
+  }
+}
+
+export async function entrarConWindowsHello(): Promise<{ ok: boolean; session?: AuthSession; error?: string }> {
+  const b = puenteAuth();
+  if (!b?.authHelloEntrar) return { ok: false, error: "solo_launcher" };
+  const r = await b.authHelloEntrar();
+  if (r.ok && r.session) saveSession(r.session);
+  return r;
+}
+
+export async function activarWindowsHello(): Promise<{ ok: boolean; error?: string }> {
+  const b = puenteAuth();
+  if (!b?.authHelloActivar) return { ok: false, error: "solo_launcher" };
+  return b.authHelloActivar();
+}
+
+export function salirDelLauncher(): void {
+  void puenteAuth()?.authSalir?.();
+}
+
 export async function startEmailOtp(email: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(VANTS_INT_ORIGIN + "/auth/email/start", {
@@ -374,6 +423,7 @@ export async function verifyEmailOtp(email: string, code: string): Promise<{ ok:
     const j = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       access_token?: string;
+      refresh_token?: string;
       user?: { sub: string; email: string | null; name: string; picture: string | null };
       error?: string;
     };
@@ -382,6 +432,8 @@ export async function verifyEmailOtp(email: string, code: string): Promise<{ ok:
     }
     const session: AuthSession = { token: j.access_token, user: j.user };
     saveSession(session);
+    // El launcher lo guarda solo en memoria, para poder activar Windows Hello.
+    if (j.refresh_token) void puenteAuth()?.authRecordar?.(j.refresh_token);
     return { ok: true, session };
   } catch {
     return { ok: false, error: "red_no_disponible" };

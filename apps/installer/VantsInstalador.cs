@@ -129,10 +129,10 @@ namespace Vants.Instalador
             var bahn = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold");
             var sombra = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9, Color = Colors.Black };
 
-            // Logo arriba a la izquierda
-            var logo = new TextBlock { FontFamily = negra, FontSize = 30, Margin = new Thickness(26, 22, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Effect = sombra };
-            logo.Inlines.Add(new System.Windows.Documents.Run("VANT") { Foreground = Brushes.White });
-            logo.Inlines.Add(new System.Windows.Documents.Run("S") { Foreground = new SolidColorBrush(Rojo) });
+            // Logo oficial arriba a la izquierda: emblema V + «VANTS»
+            var logo = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 20, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Effect = sombra };
+            logo.Children.Add(new Image { Source = Recurso("emblema.png"), Height = 34, Margin = new Thickness(0, 0, 8, 0) });
+            logo.Children.Add(new Image { Source = Recurso("logo.png"), Height = 24, VerticalAlignment = VerticalAlignment.Center });
             raiz.Children.Add(logo);
 
             // Minimizar y cerrar
@@ -152,9 +152,9 @@ namespace Vants.Instalador
 
             // Título centrado
             var titulo = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 58, 0, 0), Effect = sombra };
-            var nombre = new TextBlock { FontFamily = negra, FontSize = 50, HorizontalAlignment = HorizontalAlignment.Center };
-            nombre.Inlines.Add(new System.Windows.Documents.Run("VANTS ") { Foreground = Brushes.White });
-            nombre.Inlines.Add(new System.Windows.Documents.Run("PC") { Foreground = new SolidColorBrush(Rojo) });
+            var nombre = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            nombre.Children.Add(new Image { Source = Recurso("logo.png"), Height = 46, VerticalAlignment = VerticalAlignment.Center });
+            nombre.Children.Add(new TextBlock { Text = " PC", FontFamily = negra, FontSize = 50, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -6, 0, 0) });
             titulo.Children.Add(nombre);
             titulo.Children.Add(new TextBlock { Text = "INSTALLER / INSTALADOR", FontFamily = bahn, FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -4, 0, 0) });
             titulo.Children.Add(new Border
@@ -431,15 +431,15 @@ namespace Vants.Instalador
             cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(38, 130, 0, 0), 5, 5);
             cuadro(HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(28, 0, 0, 60), 5, 5);
             cuadro(HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(28, 0, 0, 34), 60, 2);
-            // Emblema de VANTS en un cuadro rojo (a la izquierda, a media altura)
+            // Emblema oficial de VANTS en un cuadro con borde rojo (a la izquierda, a media altura)
             raiz.Children.Add(new Border
             {
-                Width = 40, Height = 40, Background = rojo,
+                Width = 44, Height = 44, Background = new SolidColorBrush(Color.FromArgb(220, 10, 10, 14)), BorderBrush = rojo, BorderThickness = new Thickness(2),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(28, 60, 0, 0), IsHitTestVisible = false,
-                Child = new Image { Source = Recurso("icono.png"), Margin = new Thickness(6) }
+                Child = new Image { Source = Recurso("emblema.png"), Margin = new Thickness(5) }
             });
-            cuadro(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(28, 120, 0, 0), 40, 3);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(28, 126, 0, 0), 44, 3);
         }
 
         static Button BotonVentana(string glifo)

@@ -8,7 +8,7 @@ $wpf = Join-Path $fw 'WPF'
 $build = Join-Path $PSScriptRoot '..\desktop\build'
 & $csc /nologo /target:winexe /optimize+ /utf8output /codepage:65001 "/out:$Salida" `
   "/win32icon:$build\icon.ico" `
-  "/resource:$PSScriptRoot\arte.jpg,arte.jpg" "/resource:$build\icon.png,icono.png" `
+  "/resource:$PSScriptRoot\arte.jpg,arte.jpg" "/resource:$PSScriptRoot\logo.png,logo.png" "/resource:$PSScriptRoot\emblema.png,emblema.png" "/resource:$build\icon.png,icono.png" `
   "/r:$wpf\PresentationFramework.dll" "/r:$wpf\PresentationCore.dll" "/r:$wpf\WindowsBase.dll" `
   /r:System.Xaml.dll /r:System.Windows.Forms.dll `
   "$PSScriptRoot\VantsInstalador.cs"

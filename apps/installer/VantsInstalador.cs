@@ -129,10 +129,9 @@ namespace Vants.Instalador
             var bahn = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold");
             var sombra = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9, Color = Colors.Black };
 
-            // Logo oficial arriba a la izquierda: emblema V + «VANTS»
+            // Emblema oficial arriba a la izquierda
             var logo = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 20, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Effect = sombra };
-            logo.Children.Add(new Image { Source = Recurso("emblema.png"), Height = 34, Margin = new Thickness(0, 0, 8, 0) });
-            logo.Children.Add(new Image { Source = Recurso("logo.png"), Height = 24, VerticalAlignment = VerticalAlignment.Center });
+            logo.Children.Add(new Image { Source = Recurso("emblema.png"), Height = 34 });
             raiz.Children.Add(logo);
 
             // Minimizar y cerrar
@@ -147,9 +146,8 @@ namespace Vants.Instalador
             var titulo = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 58, 0, 0), Effect = sombra };
             var nombre = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             nombre.Children.Add(new Image { Source = Recurso("logo.png"), Height = 46, VerticalAlignment = VerticalAlignment.Center });
-            nombre.Children.Add(new TextBlock { Text = " PC", FontFamily = negra, FontSize = 50, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -6, 0, 0) });
             titulo.Children.Add(nombre);
-            titulo.Children.Add(new TextBlock { Text = "INSTALLER / INSTALADOR", FontFamily = bahn, FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -4, 0, 0) });
+            titulo.Children.Add(new TextBlock { Text = "INSTALLER / INSTALADOR", FontFamily = bahn, FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) });
             titulo.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(200, 8, 8, 10)), BorderBrush = new SolidColorBrush(Rojo), BorderThickness = new Thickness(1),

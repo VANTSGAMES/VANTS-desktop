@@ -1634,6 +1634,11 @@ export function App() {
                 clips={allClipViews}
                 espacioClipsMb={localClips.reduce((t, c) => t + (c.sizeMb || 0), 0)}
                 ir={navigateTab}
+                equipos={equipos}
+                planes={PLANES_VANTS}
+                pagar={(p, per) => void pagarPlan(p as PlanCard, per)}
+                pagando={pagando}
+                abrirIA={() => abrirIA()}
               />
             )}
 

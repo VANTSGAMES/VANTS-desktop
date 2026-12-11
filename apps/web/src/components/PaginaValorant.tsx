@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
 import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
 import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
-import type { DirectoItem, TorneoDesktopItem } from "../lib/vantsApi";
+import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
+import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaEventos, VistaHistorial, VistaInventario, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
  * Portada del launcher: tracker de VALORANT a pantalla completa.
@@ -10,10 +11,20 @@ import type { DirectoItem, TorneoDesktopItem } from "../lib/vantsApi";
  * barra superior que cambia con cada sección y el panel a la derecha.
  */
 
-type Extra = "directos" | "clips" | "torneos" | "tienda";
-type VistaP = Vista | Extra;
+type Extra = "directos" | "clips" | "torneos" | "tienda" | "historial" | "equipo";
+type Sub = Modo | "recargar" | "canjear" | "transacciones" | "inventario" | "soporte" | "partidos" | "ligas" | "copas" | "agenda" | "eventos";
+type VistaP = Vista | Extra | Sub;
+/** Pantallas que cuelgan de un icono del menú (se eligen con las pestañas de arriba). */
+const PADRE: Partial<Record<VistaP, VistaP>> = {
+  unrated: "combate", deathmatch: "combate", spikerush: "combate", escalada: "combate",
+  recargar: "tienda", canjear: "tienda", transacciones: "tienda", inventario: "tienda", soporte: "tienda",
+  partidos: "torneos", ligas: "torneos", copas: "torneos", agenda: "torneos", eventos: "torneos",
+};
+const MODOS_TAB: [VistaP, string][] = [["combate", "COMPETITIVO"], ["unrated", "SIN CLASIFICACIÓN"], ["deathmatch", "DEATHMATCH"], ["spikerush", "SPIKE RUSH"], ["escalada", "ESCALADA"]];
+const TIENDA_TAB: [VistaP, string][] = [["tienda", "COLECCIONES"], ["recargar", "RECARGAR"], ["canjear", "CANJEAR CÓDIGOS"], ["transacciones", "TRANSACCIONES"], ["inventario", "INVENTARIO"], ["soporte", "SOPORTE"]];
+const TORNEOS_TAB: [VistaP, string][] = [["torneos", "TORNEOS"], ["partidos", "PARTIDOS"], ["ligas", "LIGAS"], ["copas", "COPAS"], ["agenda", "AGENDA"], ["eventos", "MIS EVENTOS"]];
 
-const ICONOS: Record<VistaP, ReactNode> = {
+const ICONOS: Partial<Record<VistaP, ReactNode>> = {
   resumen: <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>,
   combate: <svg viewBox="0 0 24 24"><path d="M4 4l9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3" /></svg>,
   agentes: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7" /></svg>,
@@ -24,8 +35,12 @@ const ICONOS: Record<VistaP, ReactNode> = {
   clips: <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" /></svg>,
   torneos: <svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM4 15h4v4H4zM8 7h3v10H8M11 12h4M15 10h5v4h-5z" /></svg>,
   tienda: <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>,
+  historial: <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2" /></svg>,
+  equipo: <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6-.4 5 1.3 6 4.4" /></svg>,
 };
 const EXTRAS: { id: Extra; label: string }[] = [
+  { id: "historial", label: "Historial" },
+  { id: "equipo", label: "Mi equipo" },
   { id: "directos", label: "Directos" },
   { id: "clips", label: "Clips" },
   { id: "torneos", label: "Torneos" },
@@ -49,10 +64,35 @@ interface Props {
   torneos: TorneoDesktopItem[];
   clips: ClipPortada[];
   espacioClipsMb: number;
-  ir: (tab: "clips" | "planes" | "torneos") => void;
+  ir: (tab: "clips" | "planes" | "torneos" | "lfg") => void;
+  equipos: EquipoFaceitItem[];
+  planes: PlanPortada[];
+  pagar: (plan: PlanPortada, period: "mo" | "yr" | "one_time") => void;
+  pagando: string | null;
+  abrirIA: () => void;
 }
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir }: Props) {
+const MAS = new Set(["unrated", "deathmatch", "spikerush", "escalada", "recargar", "canjear", "transacciones", "inventario", "soporte", "partidos", "ligas", "copas", "agenda", "eventos", "historial", "equipo"]);
+const SUB_O_MAS = (x: string) => MAS.has(x);
+function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
+  switch (x) {
+    case "unrated": case "deathmatch": case "spikerush": case "escalada": return <VistaModo key={x} modo={x} d={d} />;
+    case "historial": return <VistaHistorial d={d} />;
+    case "equipo": return <VistaEquipo d={d} />;
+    case "recargar": return <VistaRecargar d={d} />;
+    case "canjear": return <VistaCanjear d={d} />;
+    case "transacciones": return <VistaTransacciones />;
+    case "inventario": return <VistaInventario d={d} />;
+    case "soporte": return <VistaSoporte d={d} />;
+    case "partidos": return <VistaPartidos d={d} />;
+    case "ligas": return <VistaLigas d={d} />;
+    case "copas": return <VistaCopas d={d} />;
+    case "agenda": return <VistaAgenda d={d} />;
+    case "eventos": return <VistaEventos d={d} />;
+  }
+}
+
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir, equipos, planes, pagar, pagando, abrirIA }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
@@ -72,6 +112,11 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
   }, [token]);
 
   const filtro = filtros[vista];
+  const datos: DatosMas = {
+    v, jugadores, miNick, foto, torneos, equipos, planes, pagar, pagando,
+    insigniasCat, misInsignias, jugar, abrirIA,
+    ir: (t) => ir(t), irVista: (x) => setVista(x as VistaP),
+  };
   const ponerFiltro = (f: string) => setFiltros((x) => ({ ...x, [vista]: f }));
   const pestanas = (lista: [string, string][]) => (
     <div className="vp-tabs">
@@ -79,8 +124,22 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
     </div>
   );
 
+  const grupo = PADRE[vista] || vista;
+  const navTabs = (lista: [VistaP, string][]) => (
+    <div className="vp-tabs">
+      {lista.map(([id, l]) => <button key={id} type="button" className={vista === id ? "activo" : undefined} onClick={() => setVista(id)}>{l}</button>)}
+    </div>
+  );
   let barra: ReactNode;
-  if (vista === "agentes") {
+  if (grupo === "combate" || vista === "resumen" || vista === "mapas" || vista === "historial") {
+    barra = navTabs(MODOS_TAB);
+  } else if (grupo === "tienda") {
+    barra = navTabs(TIENDA_TAB);
+  } else if (grupo === "torneos") {
+    barra = navTabs(TORNEOS_TAB);
+  } else if (vista === "equipo") {
+    barra = <div className="vp-tabs"><button type="button" className="activo">MI EQUIPO</button><button type="button" onClick={() => ir("lfg")}>SCRIMS Y LFG</button></div>;
+  } else if (vista === "agentes") {
     barra = (
       <>
         <div className="vp-titulo"><strong>AGENTES</strong><small>ROSTER // VALORANT</small></div>
@@ -95,10 +154,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
     barra = pestanas([["todos", "TODOS LOS CANALES"], ["vivo", "EN VIVO"]]);
   } else if (vista === "clips") {
     barra = pestanas([["todos", "TODOS"], ["mis", "MIS CLIPS"], ["comunidad", "COMUNIDAD"]]);
-  } else if (vista === "torneos") {
-    barra = pestanas([["todos", "TODOS"], ["ongoing", "EN CURSO"], ["upcoming", "PRÓXIMOS"], ["finished", "HISTORIAL"]]);
-  } else if (vista === "tienda") {
-    barra = pestanas([["colecciones", "COLECCIONES"]]);
+
   } else {
     barra = (
       <div className="vp-tabs">
@@ -117,14 +173,14 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           {ORDEN.map((id) => {
             const label = VISTAS.find((x) => x.id === id)?.label;
             return (
-              <button key={id} type="button" className={"vp-nav-btn" + (vista === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={vista === id ? "page" : undefined}>
+              <button key={id} type="button" className={"vp-nav-btn" + (grupo === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={grupo === id ? "page" : undefined}>
                 {ICONOS[id]}
               </button>
             );
           })}
           <span className="vp-nav-sep" aria-hidden="true" />
           {EXTRAS.map(({ id, label }) => (
-            <button key={id} type="button" className={"vp-nav-btn" + (vista === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={vista === id ? "page" : undefined}>
+            <button key={id} type="button" className={"vp-nav-btn" + (grupo === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={grupo === id ? "page" : undefined}>
               {ICONOS[id]}
             </button>
           ))}
@@ -150,9 +206,10 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           </div>
         </header>
 
-        {vista === "directos" ? <VistaDirectos directos={directos} ver={verDirecto} filtro={filtro} />
+        {SUB_O_MAS(vista) ? renderMas(vista as Sub | "historial" | "equipo", datos)
+        : vista === "directos" ? <VistaDirectos directos={directos} ver={verDirecto} filtro={filtro} />
         : vista === "clips" ? <VistaClips clips={clips} filtro={filtro} irClipper={() => ir("clips")} espacioMb={espacioClipsMb} />
-        : vista === "torneos" ? <VistaTorneos torneos={torneos} filtro={filtro} crear={() => openInApp("https://vants.cc/torneos/crear")} />
+        : vista === "torneos" ? <VistaTorneos torneos={torneos} filtro="todos" crear={() => openInApp("https://vants.cc/torneos/crear")} />
         : vista === "tienda" ? <VistaTienda irPlanes={() => ir("planes")} />
         : <>
         {!token ? (
@@ -177,7 +234,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           insigniasCat={insigniasCat}
           misInsignias={misInsignias}
           jugar={jugar}
-          vista={vista}
+          vista={vista as Vista}
           filtro={filtro}
           irA={setVista}
           sinPestanas

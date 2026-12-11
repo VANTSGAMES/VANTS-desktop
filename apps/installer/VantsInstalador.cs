@@ -34,6 +34,7 @@ namespace Vants.Instalador
 {
     public static class Programa
     {
+        public static bool AbrirOpciones; // solo para pruebas: arranca con las opciones avanzadas abiertas
         public static string Prueba; // ruta del PNG de resultado en el modo de prueba
         public const string Espejo = "https://github.com/feispla/Vants-Releases/releases/latest/download/";
 
@@ -42,6 +43,7 @@ namespace Vants.Instalador
         {
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; // TLS 1.2 + 1.3
             string destino = null, captura = null;
+            if (Array.IndexOf(args, "--abrir-opciones") >= 0) AbrirOpciones = true;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--instalar") destino = args[i + 1];
@@ -154,6 +156,12 @@ namespace Vants.Instalador
             nombre.Inlines.Add(new System.Windows.Documents.Run("PC") { Foreground = new SolidColorBrush(Rojo) });
             titulo.Children.Add(nombre);
             titulo.Children.Add(new TextBlock { Text = "INSTALLER / INSTALADOR", FontFamily = bahn, FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -4, 0, 0) });
+            titulo.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(200, 8, 8, 10)), BorderBrush = new SolidColorBrush(Rojo), BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 3, 12, 4), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+                Child = new TextBlock { Text = "PARA VALORANT Y CS2", FontFamily = bahn, FontSize = 13, Foreground = Brushes.White }
+            });
             raiz.Children.Add(titulo);
 
             // «+ CLIPPER» en el lado derecho (como el logo del segundo juego)
@@ -195,13 +203,17 @@ namespace Vants.Instalador
 
             enlaceOpciones = new TextBlock
             {
-                Text = "OPCIONES AVANZADAS", Foreground = Brushes.White, FontFamily = bahn, FontSize = 14,
+                Text = "OPCIONES AVANZADAS  ▾", Foreground = Brushes.White, FontFamily = bahn, FontSize = 14,
                 Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0), Effect = sombra
             };
             enlaceOpciones.MouseEnter += (s, e) => enlaceOpciones.Foreground = new SolidColorBrush(Rojo);
             enlaceOpciones.MouseLeave += (s, e) => enlaceOpciones.Foreground = Brushes.White;
             enlaceOpciones.MouseLeftButtonUp += (s, e) =>
-                panelOpciones.Visibility = panelOpciones.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            {
+                bool abrir = panelOpciones.Visibility != Visibility.Visible;
+                panelOpciones.Visibility = abrir ? Visibility.Visible : Visibility.Collapsed;
+                enlaceOpciones.Text = "OPCIONES AVANZADAS  " + (abrir ? "▴" : "▾");
+            };
             pila.Children.Add(enlaceOpciones);
             pila.Children.Add(new TextBlock
             {
@@ -228,11 +240,20 @@ namespace Vants.Instalador
             DockPanel.SetDock(examinar, Dock.Right);
             filaRuta.Children.Add(examinar); filaRuta.Children.Add(cajaRuta);
             var pilaOpc = new StackPanel();
-            pilaOpc.Children.Add(new TextBlock { Text = "Instalar en", Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), FontSize = 12, Margin = new Thickness(0, 0, 0, 6) });
+            pilaOpc.Children.Add(new TextBlock { Text = "CARPETA DE INSTALACIÓN", Foreground = Brushes.White, FontFamily = bahn, FontSize = 13 });
+            pilaOpc.Children.Add(new TextBlock { Text = "Elige dónde se guardará VANTS en tu PC.", Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), FontSize = 12, Margin = new Thickness(0, 2, 0, 8) });
             pilaOpc.Children.Add(filaRuta);
-            panelOpciones = new Border { Child = pilaOpc, Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
+            var restablecer = new TextBlock { Text = "Usar la carpeta por defecto", Foreground = new SolidColorBrush(Rojo), FontSize = 12, Cursor = Cursors.Hand, Margin = new Thickness(0, 6, 0, 0) };
+            restablecer.MouseLeftButtonUp += (s, e) => cajaRuta.Text = Programa.RutaPorDefecto();
+            pilaOpc.Children.Add(restablecer);
+            panelOpciones = new Border
+            {
+                Child = pilaOpc, Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(14, 10, 14, 10), Visibility = Visibility.Collapsed,
+                Background = new SolidColorBrush(Color.FromArgb(225, 12, 12, 16)), BorderBrush = new SolidColorBrush(Color.FromArgb(110, 232, 31, 58)), BorderThickness = new Thickness(1)
+            };
             pila.Children.Add(panelOpciones);
 
+            if (Programa.AbrirOpciones) { panelOpciones.Visibility = Visibility.Visible; enlaceOpciones.Text = "OPCIONES AVANZADAS  \u25B4"; }
             if (destinoElevado != null)
                 Loaded += async (s, e) => await Instalar(destinoElevado);
         }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { canjearCodigo, misCanjes, misCreditos, misPagos, openInApp, type CanjeCodigo, type MovCreditos, type PagoVants, type EquipoFaceitItem, type InsigniaCatalogItem, type JugadorItem, type PartidaValo, type ProgresoValorant, type TorneoDesktopItem } from "../lib/vantsApi";
+import { cambiarCreditosPorPase, canjearCodigo, leerRecompensas, misCanjes, misCreditos, misPagos, openInApp, type RecompensasVants, type CanjeCodigo, type MovCreditos, type PagoVants, type EquipoFaceitItem, type InsigniaCatalogItem, type JugadorItem, type PartidaValo, type ProgresoValorant, type TorneoDesktopItem } from "../lib/vantsApi";
 import { cargarCatalogo, clave, type Catalogo } from "../lib/valorantCatalogo";
 
 /**
@@ -481,7 +481,7 @@ export function VistaCanjear({ d }: { d: DatosMas }) {
             <div className="vx-cab"><h3>CÓMO CANJEAR</h3></div>
             <div className="vx-mas-pasos">
               <div><b>01</b><strong>ESCRIBE EL CÓDIGO</strong><small>Escríbelo o pégalo arriba</small></div>
-              <div><b>02</b><strong>RECIBE LA RECOMPENSA</strong><small>Créditos al saldo o insignia en tu perfil</small></div>
+              <button type="button" onClick={() => d.irVista("transacciones")}><b>02</b><strong>RECIBE LA RECOMPENSA</strong><small>Créditos al saldo o insignia en tu perfil</small></button>
               <button type="button" onClick={() => d.irVista("soporte")}><b>03</b><strong>¿NECESITAS AYUDA?</strong><small>Abre Soporte</small></button>
             </div>
           </section>
@@ -512,17 +512,45 @@ const fechaCorta = (f: string) => {
 };
 const ESTADO_PAGO: Record<string, string> = { paid: "Pagado", complete: "Pagado", succeeded: "Pagado", pending: "Pendiente", open: "Pendiente", failed: "Fallido", refunded: "Reembolsado", canceled: "Cancelado" };
 const MOTIVO_CREDITOS: Record<string, string> = { bono_diario: "Bono diario", codigo: "Código canjeado", transcribir: "Transcripción", optimizar_vidiq: "Optimización con vidIQ", subir_youtube: "Subida a YouTube" };
-const textoMotivo = (m: string) => MOTIVO_CREDITOS[m] || (m.startsWith("bono_diario") ? "Bono diario" + m.slice(11) : m.startsWith("reembolso_") ? "Reembolso" : m);
+const PREMIO_TXT: Record<string, string> = { inscripcion: "Inscripción en torneo", partido: "Partido de torneo ganado", finalista: "Finalista de torneo", campeon: "Campeón de torneo", clip: "Clip publicado" };
+const textoMotivo = (m: string) =>
+  MOTIVO_CREDITOS[m] ||
+  (m.startsWith("premio_") ? "Premio · " + (PREMIO_TXT[m.slice(7)] || m.slice(7)) : m === "pase_creditos" ? "Cambio por días de PASE S4" : m.startsWith("bono_diario") ? "Bono diario" + m.slice(11) : m.startsWith("reembolso_") ? "Reembolso" : m);
+const ERRORES_PASE: Record<string, string> = {
+  creditos_insuficientes: "No tienes créditos suficientes.",
+  plan_superior: "Ya tienes un plan superior al PASE.",
+  pase_comprado: "Ya tienes el PASE S4 comprado.",
+  owner_sin_coste: "Como dueño ya tienes todos los planes.",
+};
 
 export function VistaTransacciones({ d }: { d: DatosMas }) {
   const [pagos, setPagos] = useState<PagoVants[] | null>(null);
   const [cred, setCred] = useState<{ saldo: number; tope: number; movimientos: MovCreditos[] } | null>(null);
   const [cargando, setCargando] = useState(false);
-  useEffect(() => {
-    if (!d.token) { setPagos(null); setCred(null); return; }
+  const [rec, setRec] = useState<RecompensasVants | null>(null);
+  const [cambio, setCambio] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [cambiando, setCambiando] = useState(false);
+  const cargar = (token: string) => {
     setCargando(true);
-    void Promise.all([misPagos(d.token), misCreditos(d.token)]).then(([p, c]) => { setPagos(p); setCred(c); setCargando(false); });
+    void Promise.all([misPagos(token), misCreditos(token), leerRecompensas(token)]).then(([p, c, r]) => { setPagos(p); setCred(c); setRec(r); setCargando(false); });
+  };
+  useEffect(() => {
+    if (!d.token) { setPagos(null); setCred(null); setRec(null); return; }
+    cargar(d.token);
   }, [d.token]);
+  const cambiarPase = async () => {
+    if (!d.token || !rec) return;
+    if (!window.confirm(`¿Cambiar ${rec.pase.coste} créditos por ${rec.pase.dias} días de PASE S4?`)) return;
+    setCambiando(true);
+    const r = await cambiarCreditosPorPase(d.token);
+    setCambiando(false);
+    if (r.ok) {
+      setCambio({ ok: true, texto: `¡Listo! Tienes PASE S4 hasta el ${new Date((r.hasta || "").replace(" ", "T") + "Z").toLocaleDateString("es")}.` });
+      cargar(d.token);
+    } else {
+      setCambio({ ok: false, texto: ERRORES_PASE[r.error || ""] || "No se pudo hacer el cambio (" + (r.error || "error") + ")." });
+    }
+  };
   const total = (pagos || []).filter((p) => ESTADO_PAGO[p.estado || ""] === "Pagado").reduce((a, p) => a + p.importe_cents, 0);
   const moneda = pagos && pagos[0] ? pagos[0].moneda : "USD";
   return (
@@ -567,6 +595,28 @@ export function VistaTransacciones({ d }: { d: DatosMas }) {
           </tbody>
         </table>
       </section>
+      {d.token && rec && (
+        <section className="vx-card">
+          <div className="vx-cab"><h3>CÓMO GANAR CRÉDITOS</h3><span className="vx-link-gris">Se abonan solos</span></div>
+          <div className="vx-premios">
+            {rec.premios.map((p) => (
+              <div key={p.motivo}><b>+{p.creditos}</b><span>{p.texto}{p.motivo === "clip" ? ` (hasta ${rec.clips_dia} al día)` : ""}</span></div>
+            ))}
+            <div><b>+</b><span>Bono diario al entrar, mayor con racha</span></div>
+            <div><b>🎁</b><span>Códigos de sorteos, directos y eventos</span></div>
+          </div>
+          <div className="vx-pase">
+            <div>
+              <strong>Cambia {rec.pase.coste} créditos por {rec.pase.dias} días de PASE S4</strong>
+              <small>{cred ? `Tienes ${cred.saldo} créditos.` : ""} El PASE se suma a los días que ya tengas.</small>
+            </div>
+            <button type="button" className="vx-btn-rojo" disabled={cambiando || !cred || cred.saldo < rec.pase.coste} onClick={() => void cambiarPase()} data-testid="cambiar-pase">
+              {cambiando ? "CAMBIANDO…" : cred && cred.saldo < rec.pase.coste ? `TE FALTAN ${rec.pase.coste - cred.saldo}` : "CAMBIAR"}
+            </button>
+          </div>
+          {cambio && <p className={"vx-canje-aviso" + (cambio.ok ? " ok" : "")} role="status">{cambio.texto}</p>}
+        </section>
+      )}
       {d.token && cred && (
         <section className="vx-card">
           <div className="vx-cab"><h3>CRÉDITOS VANTS</h3><span className="vx-link-gris">Últimos movimientos</span></div>

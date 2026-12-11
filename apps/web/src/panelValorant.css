@@ -695,3 +695,22 @@
 .vx-canjes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .vx-canjes li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
 .vx-canjes small { color: #8b8f9e; font-size: 11px; }
+.vp-campana-caja { position: relative; }
+button.vp-campana { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; }
+button.vp-campana:hover { background: rgba(255, 255, 255, 0.06); }
+.vp-campana-n { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #ff4655; color: #fff; font: 700 10px/16px Inter, sans-serif; }
+.vp-campana-panel { position: absolute; right: 0; top: 42px; z-index: 50; width: 340px; max-height: 420px; overflow-y: auto; border-radius: 12px; background: #15161d; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); }
+.vp-campana-cab { padding: 12px 14px; font: 800 12px Inter, sans-serif; letter-spacing: 0.12em; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.vp-campana-panel ul { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; }
+.vp-campana-panel li button { width: 100%; text-align: left; display: grid; gap: 3px; padding: 10px; border-radius: 8px; border: 0; background: transparent; color: #fff; cursor: pointer; font: 13px Inter, sans-serif; }
+.vp-campana-panel li button:hover { background: rgba(255, 255, 255, 0.05); }
+.vp-campana-panel li button.nueva { background: rgba(255, 70, 85, 0.08); }
+.vp-campana-panel li span { color: #b5b8c4; font-size: 12px; }
+.vp-campana-panel li small { color: #7d8090; font-size: 11px; }
+.vp-campana-vacio { margin: 0; padding: 16px 14px; color: #8b8f9e; font-size: 13px; }
+.vx-premios { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.vx-premios div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); font-size: 12.5px; color: #d6d7de; }
+.vx-premios b { min-width: 46px; color: #2ee6a6; font: 800 15px Inter, sans-serif; }
+.vx-pase { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: linear-gradient(90deg, rgba(76, 201, 240, 0.12), rgba(139, 92, 246, 0.08)); border: 1px solid rgba(76, 201, 240, 0.25); }
+.vx-pase div { display: grid; gap: 3px; }
+.vx-pase small { color: #a7abb8; font-size: 12px; }

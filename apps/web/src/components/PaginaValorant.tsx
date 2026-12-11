@@ -3,6 +3,7 @@ import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type Jugado
 import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
 import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
+import { MenuApp, type MenuAppProps } from "./MenuApp";
 import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaEventos, VistaHistorial, VistaInventario, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
@@ -65,6 +66,7 @@ interface Props {
   clips: ClipPortada[];
   espacioClipsMb: number;
   ir: (tab: "clips" | "planes" | "torneos" | "lfg") => void;
+  menu: MenuAppProps;
   equipos: EquipoFaceitItem[];
   planes: PlanPortada[];
   pagar: (plan: PlanPortada, period: "mo" | "yr" | "one_time") => void;
@@ -92,7 +94,7 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
   }
 }
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir, equipos, planes, pagar, pagando, abrirIA }: Props) {
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
@@ -185,11 +187,14 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
             </button>
           ))}
         </div>
-        {jugar && (
-          <button type="button" className="vp-nav-btn vp-nav-jugar" onClick={jugar} title="Jugar VALORANT" aria-label="Jugar VALORANT">
-            <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H4" /></svg>
-          </button>
-        )}
+        <div className="vp-nav-pie">
+          {jugar && (
+            <button type="button" className="vp-nav-btn vp-nav-jugar" onClick={jugar} title="Jugar VALORANT" aria-label="Jugar VALORANT">
+              <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H4" /></svg>
+            </button>
+          )}
+          <MenuApp {...menu} />
+        </div>
       </nav>
 
       <div className="vp-cuerpo">

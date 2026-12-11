@@ -6,7 +6,8 @@ import { VantsClipperPanel } from "./components/VantsClipperPanel";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { PanelInicio } from "./components/PanelInicio";
-import { JUEGOS_RAIL, RailVants, type JuegoRail } from "./components/RailVants";
+import { JUEGOS_RAIL, type JuegoRail } from "./components/RailVants";
+import { RailIconos, type MenuAppProps } from "./components/MenuApp";
 import { PerfilJugador, type PestanaPerfil } from "./components/PerfilJugador";
 import { PaginaValorant } from "./components/PaginaValorant";
 import { LoginGate } from "./components/LoginGate";
@@ -1223,6 +1224,15 @@ export function App() {
     } else showToast("No se pudo abrir el pago (" + (r.error || "error") + ").");
   };
 
+  const menuApp: MenuAppProps = {
+    ir: navigateTab,
+    isPc,
+    conSesion: Boolean(session),
+    shieldAlerta: shieldReport?.status === "flagged",
+    entrar: () => setShowLoginGate(true),
+    cerrarSesion: handleLogout,
+  };
+
   // Directos: se ven dentro del launcher (reproductor + chat); en el navegador, en su web.
   const verDirecto = (d: DirectoItem) => {
     if (desktop?.verDirecto) {
@@ -1566,43 +1576,8 @@ export function App() {
       </div>
 
       <div className="vants-body">
-        {/* ── Menú lateral igual que el de vants.cc con sesión ── */}
-        <RailVants
-          tab={tab}
-          ir={navigateTab}
-          conSesion={Boolean(session)}
-          rangoNombre={session ? miRango.actual.nombre : null}
-          rangoColor={session ? miRango.actual.color : null}
-          juego={activeGame}
-          cambiarJuego={setActiveGame}
-          torneosAbiertos={openTorneosCount}
-          clips={localClips.length || clipsComunidad.length || 0}
-          enVivo={vivos.length}
-          isPc={isPc}
-          shieldAlerta={shieldReport?.status === "flagged"}
-          jugadores={jugadores}
-          verJugador={(pid) => {
-            void cargarPerfilPorPid(pid);
-            navigateTab("perfil");
-          }}
-          entrar={() => setShowLoginGate(true)}
-          yo={session ? { nombre: miNick, foto: session.user.picture, xp: miXp } : null}
-          abrirPerfil={(pestana, juego) => {
-            setPestanaPerfil(pestana);
-            if (juego) setJuegoPerfilPedido({ id: juego });
-            if (viewingOtherPlayer) void volverAMiPerfil();
-            navigateTab("perfil");
-          }}
-          cerrarSesion={handleLogout}
-          abrirTorneos={(estado) => {
-            setTorneosEstado(estado);
-            navigateTab("torneos");
-          }}
-          abrirRanking={(vista) => {
-            setRankView(vista);
-            navigateTab("ranking");
-          }}
-        />
+        {/* Menú de iconos (el lateral antiguo se quitó; la portada lleva el suyo). */}
+        {tab !== "inicio" && tab !== "valorant" && <RailIconos tab={tab} {...menuApp} />}
 
         {/* ── Lienzo Principal ── */}
         <main className="vants-main">
@@ -1639,6 +1614,7 @@ export function App() {
                 pagar={(p, per) => void pagarPlan(p as PlanCard, per)}
                 pagando={pagando}
                 abrirIA={() => abrirIA()}
+                menu={menuApp}
               />
             )}
 

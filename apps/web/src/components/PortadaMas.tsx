@@ -34,7 +34,7 @@ export interface DatosMas {
   misInsignias: string[];
   jugar: (() => void) | null;
   abrirIA: () => void;
-  ir: (tab: "lfg" | "planes") => void;
+  ir: (tab: "lfg" | "planes" | "legal") => void;
   irVista: (v: string) => void;
 }
 
@@ -555,6 +555,7 @@ export function VistaSoporte({ d }: { d: DatosMas }) {
             <small>Respuesta al momento sobre el launcher, tus juegos y VANTS.</small>
             <button type="button" onClick={d.abrirIA}>ABRIR AYUDA IA</button>
           </div>
+          <button type="button" className="vx-link" onClick={() => d.ir("legal")}>Términos y privacidad →</button>
         </aside>
       </div>
     </div>

@@ -100,6 +100,12 @@ jobs:
             if (Test-Path "apps/desktop/.ac-config.json") { Remove-Item "apps/desktop/.ac-config.json" -Force }
           }
 
+      - name: Generar instalador web (VANTS-Install.exe)
+        shell: pwsh
+        run: |
+          # Ventana estilo launcher: descarga la última versión del espejo, comprueba su SHA-512 e instala.
+          powershell -NoProfile -ExecutionPolicy Bypass -File apps/installer/build.ps1 -Salida apps/desktop/release/VANTS-Install.exe
+
       - name: Verificar integridad de app.asar antes de publicar
         shell: pwsh
         env:

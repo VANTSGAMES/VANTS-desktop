@@ -296,3 +296,33 @@ jobs:
           release-tag: ${{ steps.ver.outputs.tag }}
           token: ${{ secrets.WINGET_GITHUB_TOKEN }}
           installers-regex: 'VANTS-Setup-.*\.exe$'
+
+      # Paquete para la Microsoft Store (9N88GJGSS77F): mismo contenido que el instalador
+      # (Clipper y clave de Shield incluidos). No va a la release pública: se guarda como
+      # artefacto del workflow para subirlo en Partner Center. La Store firma el paquete.
+      - name: Generar paquete Microsoft Store (VANTS-Store-<versión>.appx)
+        shell: pwsh
+        env:
+          VANTS_PC_AC_SECRET: ${{ secrets.VANTS_PC_AC_SECRET }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          if (-not [string]::IsNullOrWhiteSpace($env:VANTS_PC_AC_SECRET)) {
+            @{ acSecret = $env:VANTS_PC_AC_SECRET } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "apps/desktop/.ac-config.json"
+          }
+          try {
+            npm --workspace=@banter/desktop run dist:msix
+          } finally {
+            if (Test-Path "apps/desktop/.ac-config.json") { Remove-Item "apps/desktop/.ac-config.json" -Force }
+          }
+          $appx = "apps/desktop/release/VANTS-Store-$v.appx"
+          if (!(Test-Path $appx)) { throw "No se generó $appx" }
+          if (!(Test-Path "apps/desktop/release/win-unpacked/resources/clipper/VANTS-Clipper.exe")) { throw "El paquete de la Store no incluye VANTS Clipper" }
+          Write-Host "OK: $appx ($([math]::Round((Get-Item $appx).Length / 1MB)) MB)"
+
+      - name: Guardar paquete Microsoft Store como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: VANTS-Store-${{ steps.ver.outputs.version }}
+          path: apps/desktop/release/VANTS-Store-*.appx
+          retention-days: 30
+          if-no-files-found: error

@@ -65,6 +65,8 @@ interface Props {
   torneos: TorneoDesktopItem[];
   clips: ClipPortada[];
   espacioClipsMb: number;
+  /** Vista de clips del launcher (reproductor, recientes, captura y voz). */
+  vistaClips?: (filtro: string) => ReactNode;
   ir: (tab: "clips" | "planes" | "torneos" | "lfg") => void;
   menu: MenuAppProps;
   equipos: EquipoFaceitItem[];
@@ -83,7 +85,7 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
     case "equipo": return <VistaEquipo d={d} />;
     case "recargar": return <VistaRecargar d={d} />;
     case "canjear": return <VistaCanjear d={d} />;
-    case "transacciones": return <VistaTransacciones />;
+    case "transacciones": return <VistaTransacciones d={d} />;
     case "inventario": return <VistaInventario d={d} />;
     case "soporte": return <VistaSoporte d={d} />;
     case "partidos": return <VistaPartidos d={d} />;
@@ -94,7 +96,7 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
   }
 }
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA }: Props) {
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
@@ -116,7 +118,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
   const filtro = filtros[vista];
   const datos: DatosMas = {
     v, jugadores, miNick, foto, torneos, equipos, planes, pagar, pagando,
-    insigniasCat, misInsignias, jugar, abrirIA,
+    insigniasCat, misInsignias, jugar, abrirIA, token, entrar,
     ir: (t) => (t === "legal" ? menu.ir("legal") : ir(t)), irVista: (x) => setVista(x as VistaP),
   };
   const ponerFiltro = (f: string) => setFiltros((x) => ({ ...x, [vista]: f }));
@@ -213,6 +215,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
 
         {SUB_O_MAS(vista) ? renderMas(vista as Sub | "historial" | "equipo", datos)
         : vista === "directos" ? <VistaDirectos directos={directos} ver={verDirecto} filtro={filtro} />
+                : vista === "clips" && vistaClips ? <div className="vp-clips-estudio">{vistaClips(filtro)}</div>
         : vista === "clips" ? <VistaClips clips={clips} filtro={filtro} irClipper={() => ir("clips")} espacioMb={espacioClipsMb} />
         : vista === "torneos" ? <VistaTorneos torneos={torneos} filtro="todos" crear={() => openInApp("https://vants.cc/torneos/crear")} />
         : vista === "tienda" ? <VistaTienda irPlanes={() => ir("planes")} />

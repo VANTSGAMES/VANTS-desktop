@@ -340,3 +340,44 @@
 .rv-yo-sin-ico { width: 0; }
 .rv-yo-sub { display: flex; flex-direction: column; margin: 0 0 4px 22px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
 .rv-yo-sub > button { font-size: 13px; padding: 7px 10px; }
+
+/* «Entra a VANTS»: Discord, Google, Windows Hello y código por correo, todo dentro del launcher */
+.ea-card {
+  position: relative; width: min(420px, calc(100vw - 32px)); display: grid; gap: 12px; justify-items: center;
+  padding: 34px 30px 26px; border-radius: 18px; background: #0b0b0e; border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); color: #fff; font-family: Inter, system-ui, sans-serif;
+}
+.ea-logo { width: 46px; height: 46px; object-fit: contain; margin-bottom: 2px; }
+.ea-card h2 { margin: 0; font-family: "Teko", "Rajdhani", Inter, sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 0.04em; text-transform: uppercase; }
+.ea-sub { margin: -6px 0 8px; font-size: 14px; color: #9a9caa; text-align: center; line-height: 1.5; }
+.ea-btn { white-space: nowrap;
+  position: relative; width: 100%; height: 46px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: 10px; border: 1px solid transparent; cursor: pointer; font: 700 14px Inter, system-ui, sans-serif;
+  letter-spacing: 0.04em; text-transform: uppercase; transition: filter 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+.ea-btn:disabled { cursor: default; opacity: 0.6; }
+.ea-btn:not(:disabled):hover { filter: brightness(1.08); }
+.ea-btn:focus-visible, .ea-input:focus-visible, .ea-legal button:focus-visible, .ea-invitado:focus-visible { outline: 2px solid #ff1f3d; outline-offset: 2px; }
+.ea-discord { background: #5865f2; color: #fff; }
+.ea-google { background: #fff; color: #1f1f1f; }
+.ea-hello { background: transparent; color: #9a9caa; border-color: rgba(255, 255, 255, 0.1); }
+.ea-hello.activo { color: #fff; border-color: rgba(255, 255, 255, 0.22); }
+.ea-hello.activo:not(:disabled):hover { border-color: rgba(255, 31, 61, 0.6); }
+.ea-chip { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  font-style: normal; font-size: 10px; letter-spacing: 0.12em; padding: 3px 9px; border-radius: 999px;
+  color: #ff4d64; border: 1px solid rgba(255, 31, 61, 0.45); background: rgba(255, 31, 61, 0.08);
+}
+.ea-sep { width: 100%; display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; color: #6b6d7a; font: 600 10px Inter, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; }
+.ea-sep::before, .ea-sep::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.09); }
+.ea-input {
+  width: 100%; height: 46px; padding: 0 14px; border-radius: 10px; background: #141419; color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08); font: 15px Inter, system-ui, sans-serif;
+}
+.ea-input:focus { border-color: rgba(255, 31, 61, 0.55); outline: none; }
+.ea-codigo { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.14); }
+.ea-codigo:not(:disabled):hover { border-color: rgba(255, 31, 61, 0.6); }
+.ea-err { width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; color: #ffb3bd; background: rgba(255, 31, 61, 0.1); border: 1px solid rgba(255, 31, 61, 0.3); }
+.ea-legal { margin: 6px 0 0; font-size: 12px; color: #6b6d7a; text-align: center; }
+.ea-legal button { background: none; border: 0; padding: 0; cursor: pointer; color: #d6d7de; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ea-invitado { background: none; border: 0; cursor: pointer; color: #8b8f9e; font: 600 12px Inter, sans-serif; padding: 4px 8px; }
+.ea-invitado:hover { color: #fff; }

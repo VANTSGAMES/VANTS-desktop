@@ -440,10 +440,6 @@ namespace Vants.Instalador
                 Child = new Image { Source = Recurso("icono.png"), Margin = new Thickness(6) }
             });
             cuadro(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(28, 120, 0, 0), 40, 3);
-            // Líneas finas del lado derecho
-            var linea = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255));
-            raiz.Children.Add(new Rectangle { Fill = linea, Width = 1, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 30, 250, 0), RenderTransform = new RotateTransform(28), IsHitTestVisible = false });
-            raiz.Children.Add(new Rectangle { Fill = linea, Width = 1, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0), RenderTransform = new RotateTransform(28), IsHitTestVisible = false });
         }
 
         static Button BotonVentana(string glifo)

@@ -194,7 +194,7 @@ namespace Vants.Instalador
             enlaceOpciones.MouseEnter += (s, e) => enlaceOpciones.Foreground = new SolidColorBrush(Rojo);
             enlaceOpciones.MouseLeave += (s, e) => enlaceOpciones.Foreground = Brushes.White;
             // Opciones avanzadas abre directamente la ventana de Windows para elegir la carpeta
-            enlaceOpciones.MouseLeftButtonUp += (s, e) => ElegirCarpeta();
+            enlaceOpciones.MouseLeftButtonDown += (s, e) => { e.Handled = true; ElegirCarpeta(); };
             pila.Children.Add(enlaceOpciones);
             pila.Children.Add(textoInfo = new TextBlock
             {
@@ -225,7 +225,7 @@ namespace Vants.Instalador
             pilaOpc.Children.Add(new TextBlock { Text = "Elige dónde se guardará VANTS en tu PC.", Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), FontSize = 12, Margin = new Thickness(0, 2, 0, 8) });
             pilaOpc.Children.Add(filaRuta);
             var restablecer = new TextBlock { Text = "Usar la carpeta por defecto", Foreground = new SolidColorBrush(Rojo), FontSize = 12, Cursor = Cursors.Hand, Margin = new Thickness(0, 6, 0, 0) };
-            restablecer.MouseLeftButtonUp += (s, e) => cajaRuta.Text = Programa.RutaPorDefecto();
+            restablecer.MouseLeftButtonDown += (s, e) => { e.Handled = true; cajaRuta.Text = Programa.RutaPorDefecto(); };
             pilaOpc.Children.Add(restablecer);
             panelOpciones = new Border
             {

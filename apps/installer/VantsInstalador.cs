@@ -142,13 +142,6 @@ namespace Vants.Instalador
             botones.Children.Add(minimizar); botones.Children.Add(cerrar);
             raiz.Children.Add(botones);
 
-            // Sello de la editora, arriba a la derecha
-            raiz.Children.Add(new Border
-            {
-                Background = Brushes.White, Padding = new Thickness(12, 4, 12, 4),
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 50, 28, 0),
-                Child = new TextBlock { Text = "VANTS GAMES", FontFamily = bahn, FontSize = 15, Foreground = new SolidColorBrush(Color.FromRgb(8, 8, 10)) }
-            });
 
             // Título centrado
             var titulo = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 58, 0, 0), Effect = sombra };
@@ -165,13 +158,6 @@ namespace Vants.Instalador
             });
             raiz.Children.Add(titulo);
 
-            // «+ CLIPPER» en el lado derecho (como el logo del segundo juego)
-            raiz.Children.Add(new TextBlock
-            {
-                Text = "+ CLIPPER", FontFamily = new FontFamily("Bahnschrift"), FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic, FontSize = 30,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x1A)),
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 60, 30, 0), Effect = sombra
-            });
 
             // Parte inferior centrada
             capaInferior.VerticalAlignment = VerticalAlignment.Bottom;
@@ -214,7 +200,7 @@ namespace Vants.Instalador
             pila.Children.Add(enlaceOpciones);
             pila.Children.Add(textoInfo = new TextBlock
             {
-                Text = "VANTS PC + Clipper   |   Descarga aprox. 160 MB", FontFamily = new FontFamily("Bahnschrift, Segoe UI"), FontSize = 13,
+                Text = "VANTS PC   |   Descarga aprox. 160 MB", FontFamily = new FontFamily("Bahnschrift, Segoe UI"), FontSize = 13,
                 Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), Effect = sombra
             });
 

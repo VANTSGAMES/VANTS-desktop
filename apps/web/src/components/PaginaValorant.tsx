@@ -85,7 +85,7 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
     case "equipo": return <VistaEquipo d={d} />;
     case "recargar": return <VistaRecargar d={d} />;
     case "canjear": return <VistaCanjear d={d} />;
-    case "transacciones": return <VistaTransacciones />;
+    case "transacciones": return <VistaTransacciones d={d} />;
     case "inventario": return <VistaInventario d={d} />;
     case "soporte": return <VistaSoporte d={d} />;
     case "partidos": return <VistaPartidos d={d} />;
@@ -118,7 +118,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
   const filtro = filtros[vista];
   const datos: DatosMas = {
     v, jugadores, miNick, foto, torneos, equipos, planes, pagar, pagando,
-    insigniasCat, misInsignias, jugar, abrirIA,
+    insigniasCat, misInsignias, jugar, abrirIA, token, entrar,
     ir: (t) => (t === "legal" ? menu.ir("legal") : ir(t)), irVista: (x) => setVista(x as VistaP),
   };
   const ponerFiltro = (f: string) => setFiltros((x) => ({ ...x, [vista]: f }));

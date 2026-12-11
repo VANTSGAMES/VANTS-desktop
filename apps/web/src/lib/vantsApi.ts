@@ -399,6 +399,59 @@ export function salirDelLauncher(): void {
   void puenteAuth()?.authSalir?.();
 }
 
+export interface CanjeCodigo { codigo: string; recompensa: string; creado: string }
+
+/** Canjea un código de VANTS (créditos o insignia) en la cuenta de la sesión. */
+export async function canjearCodigo(token: string, codigo: string): Promise<{ ok: boolean; recompensa?: string; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/codigos/canjear", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ codigo }),
+    });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; recompensa?: string; error?: string };
+    if (res.status === 401) return { ok: false, error: "sin_sesion" };
+    return j.ok ? { ok: true, recompensa: j.recompensa } : { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}
+
+export async function misCanjes(token: string): Promise<CanjeCodigo[]> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/codigos/mios", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { canjes?: CanjeCodigo[] };
+    return Array.isArray(j.canjes) ? j.canjes : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface PagoVants { referencia: string; concepto: string; plan: string | null; periodo: string | null; importe_cents: number; moneda: string; metodo: string | null; estado: string | null; fecha: string }
+export interface MovCreditos { delta: number; motivo: string; ref: string | null; creado: string }
+
+export async function misPagos(token: string): Promise<PagoVants[] | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/pagos/mios", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    const j = (await res.json().catch(() => ({}))) as { pagos?: PagoVants[] };
+    return Array.isArray(j.pagos) ? j.pagos : [];
+  } catch {
+    return null;
+  }
+}
+
+export async function misCreditos(token: string): Promise<{ saldo: number; tope: number; movimientos: MovCreditos[] } | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/creditos", { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    const j = (await res.json().catch(() => ({}))) as { saldo?: number; tope?: number; movimientos?: MovCreditos[] };
+    return { saldo: Number(j.saldo) || 0, tope: Number(j.tope) || 0, movimientos: Array.isArray(j.movimientos) ? j.movimientos : [] };
+  } catch {
+    return null;
+  }
+}
+
 export async function startEmailOtp(email: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(VANTS_INT_ORIGIN + "/auth/email/start", {

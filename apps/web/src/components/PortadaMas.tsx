@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { openInApp, type EquipoFaceitItem, type InsigniaCatalogItem, type JugadorItem, type PartidaValo, type ProgresoValorant, type TorneoDesktopItem } from "../lib/vantsApi";
+import { canjearCodigo, misCanjes, misCreditos, misPagos, openInApp, type CanjeCodigo, type MovCreditos, type PagoVants, type EquipoFaceitItem, type InsigniaCatalogItem, type JugadorItem, type PartidaValo, type ProgresoValorant, type TorneoDesktopItem } from "../lib/vantsApi";
 import { cargarCatalogo, clave, type Catalogo } from "../lib/valorantCatalogo";
 
 /**
@@ -36,6 +36,8 @@ export interface DatosMas {
   abrirIA: () => void;
   ir: (tab: "lfg" | "planes" | "legal") => void;
   irVista: (v: string) => void;
+  token: string | null;
+  entrar: () => void;
 }
 
 /* ───────────── utilidades ───────────── */
@@ -409,19 +411,69 @@ export function VistaRecargar({ d }: { d: DatosMas }) {
 }
 
 /* ───────────── 18 · Canjear códigos ───────────── */
+const ERRORES_CANJE: Record<string, string> = {
+  codigo_invalido: "Ese código no tiene un formato válido.",
+  codigo_no_existe: "Ese código no existe o ya no está activo.",
+  codigo_caducado: "Ese código ha caducado.",
+  codigo_agotado: "Ese código ya se ha usado todas las veces posibles.",
+  ya_canjeado: "Ya canjeaste este código con tu cuenta.",
+  demasiados_intentos: "Demasiados intentos fallidos. Prueba dentro de una hora.",
+  sin_perfil: "Para recibir una insignia, completa primero tu perfil de jugador en vants.cc.",
+  sin_sesion: "Tu sesión caducó. Vuelve a iniciar sesión.",
+  red_no_disponible: "Sin conexión. Revisa tu internet.",
+};
+
 export function VistaCanjear({ d }: { d: DatosMas }) {
   const [codigo, setCodigo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [canjes, setCanjes] = useState<CanjeCodigo[]>([]);
+
+  useEffect(() => {
+    if (!d.token) { setCanjes([]); return; }
+    void misCanjes(d.token).then(setCanjes);
+  }, [d.token]);
+
+  const canjear = async () => {
+    if (!d.token) { d.entrar(); return; }
+    const c = codigo.trim();
+    if (c.length < 4) { setAviso({ ok: false, texto: "Escribe el código completo." }); return; }
+    setEnviando(true);
+    setAviso(null);
+    const r = await canjearCodigo(d.token, c);
+    setEnviando(false);
+    if (r.ok) {
+      setAviso({ ok: true, texto: "¡Canjeado! Has recibido: " + (r.recompensa || "tu recompensa") + "." });
+      setCodigo("");
+      void misCanjes(d.token).then(setCanjes);
+    } else {
+      setAviso({ ok: false, texto: ERRORES_CANJE[r.error || ""] || "No se pudo canjear (" + (r.error || "error") + ")." });
+    }
+  };
+
   return (
     <div className="vx vx-mas">
-      <Titulo t="CANJEAR CÓDIGOS" pill="CENTRO DE CÓDIGOS · MUY PRONTO" />
+      <Titulo t="CANJEAR CÓDIGOS" pill="CENTRO DE CÓDIGOS" />
       <div className="vx-dir-grid">
         <div className="vx-dir-izq">
           <section className="vx-card vx-mas-heroe canjear">
             <div className="vx-mas-heroe-txt">
               <div className="vx-cab"><h3>CANJEA TU CÓDIGO</h3></div>
-              <p className="vx-nota">Los códigos de VANTS (insignias, créditos y recompensas de eventos) se podrán canjear aquí. El canje todavía no está activo.</p>
-              <input className="vx-mas-input" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder="ESCRIBE TU CÓDIGO (EJ. VANTS-1234-ABCD)" maxLength={24} />
-              <button type="button" className="vx-btn-rojo grande" disabled>CANJEAR · MUY PRONTO</button>
+              <p className="vx-nota">Canjea aquí los códigos de VANTS: créditos e insignias de eventos y sorteos. Cada código se puede canjear una vez por cuenta.</p>
+              <input
+                className="vx-mas-input"
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+                onKeyDown={(e) => e.key === "Enter" && !enviando && void canjear()}
+                placeholder="ESCRIBE TU CÓDIGO (EJ. VANTS-1234-ABCD)"
+                maxLength={32}
+                aria-label="Código"
+                data-testid="canjear-input"
+              />
+              <button type="button" className="vx-btn-rojo grande" disabled={enviando} onClick={() => void canjear()} data-testid="canjear-boton">
+                {!d.token ? "INICIA SESIÓN PARA CANJEAR" : enviando ? "CANJEANDO…" : "CANJEAR"}
+              </button>
+              {aviso && <p className={"vx-canje-aviso" + (aviso.ok ? " ok" : "")} role="status">{aviso.texto}</p>}
             </div>
             <img src="./brand/vants-mark.png" alt="" className="vx-mas-marca" />
           </section>
@@ -429,14 +481,24 @@ export function VistaCanjear({ d }: { d: DatosMas }) {
             <div className="vx-cab"><h3>CÓMO CANJEAR</h3></div>
             <div className="vx-mas-pasos">
               <div><b>01</b><strong>ESCRIBE EL CÓDIGO</strong><small>Escríbelo o pégalo arriba</small></div>
-              <div><b>02</b><strong>RECIBE LA RECOMPENSA</strong><small>Aparece en tu inventario</small></div>
+              <div><b>02</b><strong>RECIBE LA RECOMPENSA</strong><small>Créditos al saldo o insignia en tu perfil</small></div>
               <button type="button" onClick={() => d.irVista("soporte")}><b>03</b><strong>¿NECESITAS AYUDA?</strong><small>Abre Soporte</small></button>
             </div>
           </section>
         </div>
         <aside className="vx-card vx-dir-lado">
           <div className="vx-cab"><h3>CANJEADOS RECIENTEMENTE</h3></div>
-          <Vacio t="Aún no has canjeado códigos" p="Cuando el canje esté activo verás aquí lo que hayas recibido." />
+          {!d.token ? (
+            <Vacio t="Inicia sesión" p="Entra con tu cuenta para ver los códigos que has canjeado." />
+          ) : canjes.length ? (
+            <ul className="vx-canjes">
+              {canjes.map((c) => (
+                <li key={c.codigo}><strong>{c.recompensa}</strong><small>{c.codigo} · {new Date(c.creado.replace(" ", "T") + "Z").toLocaleDateString("es")}</small></li>
+              ))}
+            </ul>
+          ) : (
+            <Vacio t="Aún no has canjeado códigos" p="Lo que canjees aparecerá aquí." />
+          )}
         </aside>
       </div>
     </div>
@@ -444,24 +506,80 @@ export function VistaCanjear({ d }: { d: DatosMas }) {
 }
 
 /* ───────────── 19 · Transacciones ───────────── */
-export function VistaTransacciones() {
+const fechaCorta = (f: string) => {
+  const t = Date.parse(f.includes("T") ? f : f.replace(" ", "T") + "Z");
+  return isNaN(t) ? f : new Date(t).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" });
+};
+const ESTADO_PAGO: Record<string, string> = { paid: "Pagado", complete: "Pagado", succeeded: "Pagado", pending: "Pendiente", open: "Pendiente", failed: "Fallido", refunded: "Reembolsado", canceled: "Cancelado" };
+const MOTIVO_CREDITOS: Record<string, string> = { bono_diario: "Bono diario", codigo: "Código canjeado", transcribir: "Transcripción", optimizar_vidiq: "Optimización con vidIQ", subir_youtube: "Subida a YouTube" };
+const textoMotivo = (m: string) => MOTIVO_CREDITOS[m] || (m.startsWith("bono_diario") ? "Bono diario" + m.slice(11) : m.startsWith("reembolso_") ? "Reembolso" : m);
+
+export function VistaTransacciones({ d }: { d: DatosMas }) {
+  const [pagos, setPagos] = useState<PagoVants[] | null>(null);
+  const [cred, setCred] = useState<{ saldo: number; tope: number; movimientos: MovCreditos[] } | null>(null);
+  const [cargando, setCargando] = useState(false);
+  useEffect(() => {
+    if (!d.token) { setPagos(null); setCred(null); return; }
+    setCargando(true);
+    void Promise.all([misPagos(d.token), misCreditos(d.token)]).then(([p, c]) => { setPagos(p); setCred(c); setCargando(false); });
+  }, [d.token]);
+  const total = (pagos || []).filter((p) => ESTADO_PAGO[p.estado || ""] === "Pagado").reduce((a, p) => a + p.importe_cents, 0);
+  const moneda = pagos && pagos[0] ? pagos[0].moneda : "USD";
   return (
     <div className="vx vx-mas">
       <Titulo t="TRANSACCIONES" pill="PAGOS Y SALDO" />
       <div className="vx-mas-trans-top">
         <section className="vx-card">
           <div className="vx-cab"><h3>RESUMEN</h3></div>
-          <p className="vx-nota">Tus pagos de planes VANTS los procesa Stripe. El historial con fechas, importes y facturas está en tu membresía de vants.cc; el launcher todavía no lo recibe.</p>
-          <button type="button" className="vx-btn-rojo" onClick={() => openInApp("https://vants.cc/perfil/membresia")}>VER MI MEMBRESÍA Y FACTURAS →</button>
+          {!d.token ? (
+            <>
+              <p className="vx-nota">Inicia sesión para ver tus pagos de planes y tu saldo de créditos VANTS.</p>
+              <button type="button" className="vx-btn-rojo" onClick={d.entrar}>INICIAR SESIÓN</button>
+            </>
+          ) : (
+            <>
+              <p className="vx-nota">
+                {cargando ? "Cargando tus movimientos…" : pagos === null ? <>Pagos: no disponibles ahora mismo{cred ? <> · Créditos: <b>{cred.saldo}</b> / {cred.tope}</> : null}</> : <>Pagos completados: <b>{(pagos || []).filter((p) => ESTADO_PAGO[p.estado || ""] === "Pagado").length}</b> · Total: <b>{(total / 100).toLocaleString("es", { style: "currency", currency: moneda })}</b>{cred ? <> · Créditos: <b>{cred.saldo}</b> / {cred.tope}</> : null}</>}
+              </p>
+              <button type="button" className="vx-btn-rojo" onClick={() => openInApp("https://vants.cc/perfil/membresia")}>FACTURAS Y MEMBRESÍA →</button>
+            </>
+          )}
         </section>
         <section className="vx-card vx-mas-trans-arte"><img src="./img/ui/hero-vants.jpg" alt="" /></section>
       </div>
       <section className="vx-card">
+        <div className="vx-cab"><h3>PAGOS</h3></div>
         <table className="vx-mas-tabla">
           <thead><tr><th>Fecha</th><th>Referencia</th><th>Concepto</th><th>Método</th><th>Importe</th><th>Estado</th></tr></thead>
-          <tbody><tr><td colSpan={6} className="vx-mas-tabla-vacia">Aquí aparecerán tus pagos cuando el launcher pueda leerlos. Mientras, consúltalos en Mi membresía.</td></tr></tbody>
+          <tbody>
+            {pagos && pagos.length ? pagos.map((p) => (
+              <tr key={p.referencia + p.fecha}>
+                <td>{fechaCorta(p.fecha)}</td>
+                <td>{p.referencia}</td>
+                <td>{p.concepto}{p.periodo ? (p.periodo === "mo" ? " · mensual" : p.periodo === "yr" ? " · anual" : " · pago único") : ""}</td>
+                <td>{p.metodo === "stripe" ? "Stripe" : p.metodo || "—"}</td>
+                <td>{(p.importe_cents / 100).toLocaleString("es", { style: "currency", currency: p.moneda })}</td>
+                <td>{ESTADO_PAGO[p.estado || ""] || p.estado || "—"}</td>
+              </tr>
+            )) : (
+              <tr><td colSpan={6} className="vx-mas-tabla-vacia">{!d.token ? "Inicia sesión para ver tus pagos." : cargando ? "Cargando…" : pagos === null ? "No se pudieron cargar los pagos. Prueba de nuevo más tarde." : "Todavía no tienes pagos en VANTS."}</td></tr>
+            )}
+          </tbody>
         </table>
       </section>
+      {d.token && cred && (
+        <section className="vx-card">
+          <div className="vx-cab"><h3>CRÉDITOS VANTS</h3><span className="vx-link-gris">Últimos movimientos</span></div>
+          <table className="vx-mas-tabla">
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Créditos</th></tr></thead>
+            <tbody>
+              {cred.movimientos.length ? cred.movimientos.map((m, i) => (
+                <tr key={i}><td>{fechaCorta(m.creado)}</td><td>{textoMotivo(m.motivo)}{m.motivo === "codigo" && m.ref ? " · " + m.ref : ""}</td><td style={{ color: m.delta >= 0 ? "#2ee6a6" : "#ff4655" }}>{m.delta >= 0 ? "+" : ""}{m.delta}</td></tr>
+              )) : <tr><td colSpan={3} className="vx-mas-tabla-vacia">Sin movimientos de créditos todavía.</td></tr>}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }

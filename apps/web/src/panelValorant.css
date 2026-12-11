@@ -690,3 +690,8 @@
 .vp-nav-iconos { gap: 6px !important; padding-top: 8px !important; }
 .vp-nav-pie { gap: 6px; }
 .vp-nav-btn.activo svg { stroke: #ff4655; }
+.vx-canje-aviso { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; color: #ffb3bd; background: rgba(255, 31, 61, 0.1); border: 1px solid rgba(255, 31, 61, 0.3); }
+.vx-canje-aviso.ok { color: #b9f5e2; background: rgba(31, 211, 164, 0.1); border-color: rgba(31, 211, 164, 0.35); }
+.vx-canjes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vx-canjes li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+.vx-canjes small { color: #8b8f9e; font-size: 11px; }

@@ -94,7 +94,7 @@ namespace Vants.Instalador
         public Ventana(string destinoElevado)
         {
             Title = "Instalar VANTS";
-            Width = 480; Height = 620;
+            Width = 880; Height = 500;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             AllowsTransparency = true;
@@ -118,75 +118,66 @@ namespace Vants.Instalador
             Width += 28; Height += 28;
             raiz.MouseLeftButtonDown += (s, e) => { try { DragMove(); } catch { } };
 
-            // Arte de fondo
-            raiz.Children.Add(new Image
-            {
-                Source = Recurso("arte.jpg"),
-                Stretch = Stretch.UniformToFill,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Top
-            });
-            // Velo inferior para que el texto se lea
-            raiz.Children.Add(new Rectangle
-            {
-                Fill = new LinearGradientBrush(new GradientStopCollection {
-                    new GradientStop(Color.FromArgb(0, 8, 8, 10), 0.35),
-                    new GradientStop(Color.FromArgb(235, 8, 8, 10), 0.78),
-                    new GradientStop(Color.FromArgb(255, 8, 8, 10), 1) }, 90)
-            });
-            // Franja diagonal roja (detrás del personaje)
-            var franja = new Rectangle
-            {
-                Width = 120, Height = 900,
-                Fill = new SolidColorBrush(Color.FromArgb(70, 232, 31, 58)),
-                RenderTransform = new RotateTransform(32),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(-40, -200, 0, 0),
-                IsHitTestVisible = false
-            };
-            raiz.Children.Add(franja);
+            // Fondo: agente de VANTS a la izquierda, arena a la derecha, corte en diagonal
+            raiz.Children.Add(new Image { Source = Recurso("arte.jpg"), Stretch = Stretch.UniformToFill });
             Decoraciones(raiz);
 
-            // Cabecera: logo + minimizar + cerrar
-            var cabecera = new DockPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 16, 12, 0) };
-            var cerrar = BotonVentana(""); cerrar.Click += (s, e) => Close();
-            var minimizar = BotonVentana(""); minimizar.Click += (s, e) => WindowState = WindowState.Minimized;
-            DockPanel.SetDock(cerrar, Dock.Right); DockPanel.SetDock(minimizar, Dock.Right);
-            cabecera.Children.Add(cerrar); cabecera.Children.Add(minimizar);
-            var logo = new TextBlock { FontFamily = new FontFamily("Segoe UI Black"), FontSize = 30, VerticalAlignment = VerticalAlignment.Center };
+            var negra = new FontFamily("Segoe UI Black");
+            var bahn = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold");
+            var sombra = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9, Color = Colors.Black };
+
+            // Logo arriba a la izquierda
+            var logo = new TextBlock { FontFamily = negra, FontSize = 30, Margin = new Thickness(26, 22, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Effect = sombra };
             logo.Inlines.Add(new System.Windows.Documents.Run("VANT") { Foreground = Brushes.White });
             logo.Inlines.Add(new System.Windows.Documents.Run("S") { Foreground = new SolidColorBrush(Rojo) });
-            logo.Effect = new DropShadowEffect { BlurRadius = 10, ShadowDepth = 0, Opacity = 0.8, Color = Colors.Black };
-            cabecera.Children.Add(logo);
-            raiz.Children.Add(cabecera);
+            raiz.Children.Add(logo);
 
-            // Parte inferior
+            // Minimizar y cerrar
+            var botones = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 8, 0) };
+            var minimizar = BotonVentana("\uE921"); minimizar.Click += (s, e) => WindowState = WindowState.Minimized;
+            var cerrar = BotonVentana("\uE8BB"); cerrar.Click += (s, e) => Close();
+            botones.Children.Add(minimizar); botones.Children.Add(cerrar);
+            raiz.Children.Add(botones);
+
+            // Sello de la editora, arriba a la derecha
+            raiz.Children.Add(new Border
+            {
+                Background = Brushes.White, Padding = new Thickness(12, 4, 12, 4),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 50, 28, 0),
+                Child = new TextBlock { Text = "VANTS GAMES", FontFamily = bahn, FontSize = 15, Foreground = new SolidColorBrush(Color.FromRgb(8, 8, 10)) }
+            });
+
+            // Título centrado
+            var titulo = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 58, 0, 0), Effect = sombra };
+            var nombre = new TextBlock { FontFamily = negra, FontSize = 50, HorizontalAlignment = HorizontalAlignment.Center };
+            nombre.Inlines.Add(new System.Windows.Documents.Run("VANTS ") { Foreground = Brushes.White });
+            nombre.Inlines.Add(new System.Windows.Documents.Run("PC") { Foreground = new SolidColorBrush(Rojo) });
+            titulo.Children.Add(nombre);
+            titulo.Children.Add(new TextBlock { Text = "INSTALLER / INSTALADOR", FontFamily = bahn, FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -4, 0, 0) });
+            raiz.Children.Add(titulo);
+
+            // «+ CLIPPER» en el lado derecho (como el logo del segundo juego)
+            raiz.Children.Add(new TextBlock
+            {
+                Text = "+ CLIPPER", FontFamily = new FontFamily("Bahnschrift"), FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic, FontSize = 30,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x1A)),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 60, 30, 0), Effect = sombra
+            });
+
+            // Parte inferior centrada
             capaInferior.VerticalAlignment = VerticalAlignment.Bottom;
-            capaInferior.Margin = new Thickness(40, 0, 40, 30);
+            capaInferior.HorizontalAlignment = HorizontalAlignment.Center;
+            capaInferior.Width = 400;
+            capaInferior.Margin = new Thickness(0, 0, 0, 22);
             raiz.Children.Add(capaInferior);
             var pila = new StackPanel();
             capaInferior.Children.Add(pila);
 
-            pila.Children.Add(new TextBlock
-            {
-                Text = "COMPITE · CONECTA · DOMINA",
-                Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)),
-                FontFamily = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold"),
-                FontSize = 13,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 14)
-            });
-
             botonInstalar = new Button
             {
-                Content = "Instalar",
-                Height = 66,
-                Cursor = Cursors.Hand,
-                FontFamily = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold"),
-                FontSize = 22,
-                Foreground = Brushes.White,
-                Template = PlantillaBoton()
+                Content = "Instalar", Width = 300, Height = 68, Cursor = Cursors.Hand,
+                FontFamily = bahn, FontSize = 22, Foreground = Brushes.White, Template = PlantillaBoton(),
+                Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 0, Opacity = 0.55, Color = Rojo }
             };
             botonInstalar.Click += AlPulsarInstalar;
             pila.Children.Add(botonInstalar);
@@ -194,43 +185,39 @@ namespace Vants.Instalador
             // Progreso (sustituye al botón mientras instala)
             barraRelleno = new Border { Background = new SolidColorBrush(Rojo), HorizontalAlignment = HorizontalAlignment.Left, Width = 0, CornerRadius = new CornerRadius(3) };
             textoEstado = new TextBlock { Foreground = Brushes.White, FontSize = 14, FontFamily = new FontFamily("Bahnschrift, Segoe UI"), Margin = new Thickness(0, 0, 0, 10) };
-            textoPorcentaje = new TextBlock { Foreground = new SolidColorBrush(Rojo), FontSize = 14, FontFamily = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold"), HorizontalAlignment = HorizontalAlignment.Right };
+            textoPorcentaje = new TextBlock { Foreground = new SolidColorBrush(Rojo), FontSize = 14, FontFamily = bahn, HorizontalAlignment = HorizontalAlignment.Right };
             var cabProgreso = new Grid(); cabProgreso.Children.Add(textoEstado); cabProgreso.Children.Add(textoPorcentaje);
             var pista = new Border { Height = 8, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), Child = barraRelleno };
             var pilaProgreso = new StackPanel { Margin = new Thickness(0, 10, 0, 18) };
             pilaProgreso.Children.Add(cabProgreso); pilaProgreso.Children.Add(pista);
-            panelProgreso = new Border { Child = pilaProgreso, Visibility = Visibility.Collapsed };
+            panelProgreso = new Border { Child = pilaProgreso, Visibility = Visibility.Collapsed, Effect = sombra };
             pila.Children.Add(panelProgreso);
 
             enlaceOpciones = new TextBlock
             {
-                Text = "OPCIONES AVANZADAS",
-                Foreground = Brushes.White,
-                FontFamily = new FontFamily("Bahnschrift SemiBold, Segoe UI Semibold"),
-                FontSize = 13,
-                Cursor = Cursors.Hand,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 16, 0, 0)
+                Text = "OPCIONES AVANZADAS", Foreground = Brushes.White, FontFamily = bahn, FontSize = 14,
+                Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0), Effect = sombra
             };
             enlaceOpciones.MouseEnter += (s, e) => enlaceOpciones.Foreground = new SolidColorBrush(Rojo);
             enlaceOpciones.MouseLeave += (s, e) => enlaceOpciones.Foreground = Brushes.White;
             enlaceOpciones.MouseLeftButtonUp += (s, e) =>
                 panelOpciones.Visibility = panelOpciones.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             pila.Children.Add(enlaceOpciones);
+            pila.Children.Add(new TextBlock
+            {
+                Text = "VANTS PC + Clipper   |   Descarga aprox. 160 MB", FontFamily = new FontFamily("Bahnschrift, Segoe UI"), FontSize = 13,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), Effect = sombra
+            });
 
             // Opciones avanzadas: carpeta de instalación
             cajaRuta = new TextBox
             {
                 Text = destinoElevado ?? Programa.RutaPorDefecto(),
-                Background = new SolidColorBrush(Color.FromArgb(200, 20, 20, 24)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)),
-                CaretBrush = Brushes.White,
-                Padding = new Thickness(8, 6, 8, 6),
-                FontSize = 13,
-                VerticalContentAlignment = VerticalAlignment.Center
+                Background = new SolidColorBrush(Color.FromArgb(220, 20, 20, 24)), Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), CaretBrush = Brushes.White,
+                Padding = new Thickness(8, 6, 8, 6), FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center
             };
-            var examinar = new Button { Content = "Examinar", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(12, 0, 12, 0), Cursor = Cursors.Hand, Foreground = Brushes.White, FontSize = 13, Template = PlantillaSecundaria() };
+            var examinar = new Button { Content = "Examinar", Margin = new Thickness(8, 0, 0, 0), Cursor = Cursors.Hand, Foreground = Brushes.White, FontSize = 13, Template = PlantillaSecundaria() };
             examinar.Click += (s, e) =>
             {
                 using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Carpeta donde instalar VANTS", SelectedPath = cajaRuta.Text })
@@ -243,7 +230,7 @@ namespace Vants.Instalador
             var pilaOpc = new StackPanel();
             pilaOpc.Children.Add(new TextBlock { Text = "Instalar en", Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xC9, 0xD1)), FontSize = 12, Margin = new Thickness(0, 0, 0, 6) });
             pilaOpc.Children.Add(filaRuta);
-            panelOpciones = new Border { Child = pilaOpc, Margin = new Thickness(0, 14, 0, 0), Visibility = Visibility.Collapsed };
+            panelOpciones = new Border { Child = pilaOpc, Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
             pila.Children.Add(panelOpciones);
 
             if (destinoElevado != null)
@@ -402,22 +389,28 @@ namespace Vants.Instalador
             var rojo = new SolidColorBrush(Rojo);
             Action<HorizontalAlignment, VerticalAlignment, Thickness, double, double> cuadro = (h, v, m, w, alto) =>
                 raiz.Children.Add(new Rectangle { Fill = rojo, Width = w, Height = alto, HorizontalAlignment = h, VerticalAlignment = v, Margin = m, IsHitTestVisible = false });
-            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(16, 92, 0, 0), 10, 10);
-            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(16, 150, 0, 0), 4, 40);
-            cuadro(HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 120, 18, 0), 5, 5);
-            cuadro(HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 120, 28, 0), 5, 5);
-            cuadro(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(18, 40, 0, 0), 6, 6);
-            cuadro(HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 18, 150), 44, 3);
-            cuadro(HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 18, 136), 10, 10);
-            // Emblema de esquina (como el icono del juego en Riot)
-            var emblema = new Border
+            // Puntos y barras del lado izquierdo, como en el diseño
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(330, 32, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(340, 32, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(330, 42, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(340, 42, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(28, 130, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(38, 130, 0, 0), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(28, 0, 0, 60), 5, 5);
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(28, 0, 0, 34), 60, 2);
+            // Emblema de VANTS en un cuadro rojo (a la izquierda, a media altura)
+            raiz.Children.Add(new Border
             {
-                Width = 34, Height = 34, BorderBrush = rojo, BorderThickness = new Thickness(2),
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(16, 210, 0, 0), IsHitTestVisible = false,
-                Child = new Image { Source = Recurso("icono.png"), Margin = new Thickness(4) }
-            };
-            raiz.Children.Add(emblema);
+                Width = 40, Height = 40, Background = rojo,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(28, 60, 0, 0), IsHitTestVisible = false,
+                Child = new Image { Source = Recurso("icono.png"), Margin = new Thickness(6) }
+            });
+            cuadro(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(28, 120, 0, 0), 40, 3);
+            // Líneas finas del lado derecho
+            var linea = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255));
+            raiz.Children.Add(new Rectangle { Fill = linea, Width = 1, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 30, 250, 0), RenderTransform = new RotateTransform(28), IsHitTestVisible = false });
+            raiz.Children.Add(new Rectangle { Fill = linea, Width = 1, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0), RenderTransform = new RotateTransform(28), IsHitTestVisible = false });
         }
 
         static Button BotonVentana(string glifo)

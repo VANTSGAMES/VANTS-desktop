@@ -675,3 +675,20 @@
 .vx-mas-semana i { display: flex; gap: 3px; min-height: 6px; }
 .vx-mas-semana i b { width: 6px; height: 6px; border-radius: 50%; background: var(--vx-teal); }
 @media (max-width: 1250px) { .vx-mas-opciones, .vx-mas-eventos.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vx-mas-hist { grid-template-columns: minmax(0, 1fr); } }
+
+/* ═══════════ Menú de iconos global y botón «Más» ═══════════ */
+.vp-nav-pie { display: grid; justify-items: center; gap: 10px; }
+.vp-nav.ri { flex: 0 0 68px; height: 100%; grid-template-rows: auto 1fr auto; overflow: visible; position: relative; z-index: 20; }
+.ri-logo { border: 0; background: none; cursor: pointer; padding: 0; }
+.ma { position: relative; }
+.ma-panel { position: absolute; left: calc(100% + 12px); bottom: 0; z-index: 60; width: 250px; display: grid; gap: 4px; padding: 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: #17171f; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+.ma-panel.abajo { bottom: auto; top: 0; }
+.ma-grupo { display: grid; gap: 2px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.ma-grupo:last-child { border-bottom: 0; }
+.ma-grupo small { padding: 4px 10px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #7d828c; }
+.ma-grupo button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: #e7e9ee; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.ma-grupo button:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.ma-grupo em { font-style: normal; padding: 1px 7px; border-radius: 5px; background: rgba(31,211,164,0.16); color: #1fd3a4; font-size: 10px; font-weight: 800; }
+.ma-grupo em.alerta { background: rgba(255,70,85,0.2); color: #ff4655; }
+.ma-salir { color: #ff6b77 !important; }
+.ri-logo svg { width: 26px; height: 26px; fill: #ff4655; stroke: none; }

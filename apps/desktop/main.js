@@ -1055,6 +1055,18 @@ if (gotSingleInstanceLock) {
     if (app.isPackaged) {
       try { app.setAsDefaultProtocolClient('vants'); } catch { /* ignorar */ }
     }
+    // Desde file:// el navegador envía «Origin: null» y algunas APIs de vants.cc (p. ej. /api/tournaments)
+    // lo rechazan con 403: el launcher se presenta con el origen oficial para que respondan igual que en la web.
+    session.defaultSession.webRequest.onBeforeSendHeaders(
+      { urls: ['https://vants.cc/int/*', 'https://vants.cc/api/*', 'https://int.vants.cc/*', 'https://fn.vants.cc/*'] },
+      (details, callback) => {
+        const headers = { ...details.requestHeaders };
+        for (const k of Object.keys(headers)) {
+          if (k.toLowerCase() === 'origin' && (headers[k] === 'null' || /^file:/i.test(headers[k]))) headers[k] = 'https://vants.cc';
+        }
+        callback({ requestHeaders: headers });
+      },
+    );
     // Permite al cliente de escritorio (file:// → Origin: null) consumir las APIs oficiales de VANTS sin desactivar webSecurity.
     session.defaultSession.webRequest.onHeadersReceived(
       { urls: ['https://vants.cc/int/*', 'https://vants.cc/api/*', 'https://int.vants.cc/*'] },

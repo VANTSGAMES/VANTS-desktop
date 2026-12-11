@@ -2,7 +2,7 @@ import { Emblema, EmblemaRangoXp, TarjetaRango, VisorEmblema3D } from "./compone
 import { rangoDeXp } from "./lib/rangos";
 import { useMiniaturasClips, claveMiniatura } from "./lib/clipThumbs";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { VantsClipperPanel } from "./components/VantsClipperPanel";
+import { ClipsEstudio } from "./components/ClipsEstudio";
 import { AutomatizacionPanel } from "./components/AutomatizacionPanel";
 import { VantsIA } from "./components/VantsIA";
 import { PanelInicio } from "./components/PanelInicio";
@@ -24,7 +24,6 @@ import {
   IconFlame,
   IconGlobe,
   IconHeart,
-  IconVideoCam,
   IconBroadcast,
   IconCalendar,
   IconCheck,
@@ -1191,10 +1190,7 @@ export function App() {
     return [...filtered].sort((a, b) => (clipSort === "recientes" ? b.ts - a.ts : a.ts - b.ts));
   }, [clipsTab, localClipViews, communityClipViews, featuredClipViews, allClipViews, clipFavs, clipQuery, clipFilter, clipSort]);
 
-  const handleRecordClip = () => {
-    showToast("Graba con Win+Alt+R (Xbox Game Bar) o Razer Cortex · VANTS detecta tu clip automáticamente.");
-    void scanLocalClips();
-  };
+
 
   // Siempre la imagen real del clip; mientras se extrae el fotograma, un marco de carga.
   const renderClipThumb = (c: ClipView) =>
@@ -1206,6 +1202,20 @@ export function App() {
         {c.source === "local" && <span>Generando miniatura…</span>}
       </div>
     );
+
+  const renderClipsEstudio = (filtro?: string) => (
+    <ClipsEstudio
+      locales={[...localClipViews].sort((x, y) => y.ts - x.ts)}
+      comunidad={communityClipViews}
+      tamanos={Object.fromEntries(localClips.map((c) => [c.path, (c.sizeMb || 0) * 1_048_576]))}
+      favs={clipFavs}
+      onFav={toggleClipFav}
+      nube={nubeMap}
+      onSubir={(ruta, yt) => void subirClipLocal(ruta, yt)}
+      onToast={showToast}
+      filtro={filtro}
+    />
+  );
 
   // Pago de planes: Stripe se abre en una ventana del launcher (sin salir al navegador).
   const [pagando, setPagando] = useState<string | null>(null);
@@ -1607,6 +1617,7 @@ export function App() {
                 verDirecto={verDirecto}
                 torneos={torneos}
                 clips={allClipViews}
+                vistaClips={renderClipsEstudio}
                 espacioClipsMb={localClips.reduce((t, c) => t + (c.sizeMb || 0), 0)}
                 ir={navigateTab}
                 equipos={equipos}
@@ -1821,32 +1832,7 @@ export function App() {
             {/* ==================== CLIPS PC (diseño modular) ==================== */}
             {tab === "clips" && isPc && (
               <div className="clips-pc">
-                <section className="clips-banner oficial">
-                  <img src="./img/ui/hero-vants.jpg" alt="" className="clips-banner-bg" />
-                  <div className="clips-banner-scrim" />
-                  <img src="./brand/vants-wordmark.png" alt="VANTS" className="clips-banner-marca" />
-                  <div className="clips-banner-copy">
-                    <div className="clips-banner-icon">
-                      <IconClapper size={34} />
-                    </div>
-                    <div>
-                      <h1 className="clips-title">Clips PC</h1>
-                      <p>Tus mejores jugadas, en un solo lugar</p>
-                    </div>
-                  </div>
-                  <div className="clips-banner-actions">
-                    <button type="button" className="clips-record-btn" onClick={handleRecordClip}>
-                      <IconVideoCam size={16} />
-                      <span>Grabar Clip</span>
-                    </button>
-                    <button type="button" className="clips-config-btn" onClick={() => setTab("perfil")}>
-                      <IconGear size={16} />
-                      <span>Configuración</span>
-                    </button>
-                  </div>
-                </section>
-
-                <VantsClipperPanel onToast={showToast} />
+                {renderClipsEstudio()}
                 <AutomatizacionPanel token={session?.token ?? null} onToast={showToast} />
 
                 <div className="clips-tabs-row">

@@ -714,3 +714,5 @@ button.vp-campana:hover { background: rgba(255, 255, 255, 0.06); }
 .vx-pase { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: linear-gradient(90deg, rgba(76, 201, 240, 0.12), rgba(139, 92, 246, 0.08)); border: 1px solid rgba(76, 201, 240, 0.25); }
 .vx-pase div { display: grid; gap: 3px; }
 .vx-pase small { color: #a7abb8; font-size: 12px; }
+.vp-aviso-botones { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.vp-aviso p b { color: #fff; }

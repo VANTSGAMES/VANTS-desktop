@@ -257,12 +257,20 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           </div>
         ) : riot?.disponible && !riot.conectado ? (
           <div className="vp-aviso">
-            <div><strong>Conecta tu cuenta de Riot</strong><p>Entra una vez con Riot y VANTS importará tus partidas: rango exacto, victorias, K/D, headshot %, agentes y mapas.</p></div>
-            <button type="button" className="fc-btn-red" disabled={conectando} onClick={() => void conectar()} data-testid="conectar-riot">{conectando ? "Conectando…" : "Conectar con Riot"}</button>
+            <div>
+              <strong>Conecta tu cuenta de Riot</strong>
+              <p>Entra una vez con Riot y VANTS importará tus partidas: rango exacto, victorias, K/D, headshot %, agentes y mapas.</p>
+              <p><b>Aviso de privacidad:</b> al conectar aceptas compartir tus datos de VALORANT con VANTS y tus estadísticas se verán en tu perfil de VANTS. Puedes desconectarla cuando quieras en vants.cc/riot.</p>
+            </div>
+            <div className="vp-aviso-botones">
+              <button type="button" className="fc-btn-ghost" onClick={() => openInApp("https://vants.cc/riot")}>Cómo funciona</button>
+              <button type="button" className="fc-btn-red" disabled={conectando} onClick={() => void conectar()} data-testid="conectar-riot">{conectando ? "Conectando…" : "Acepto y conecto"}</button>
+            </div>
           </div>
         ) : riot?.conectado && v?.fuente !== "riot" ? (
           <div className="vp-aviso">
             <div><strong>Importando tus partidas de Riot</strong><p>{riot.riot} está conectado. Tus estadísticas aparecerán en unos minutos.</p></div>
+            <button type="button" className="fc-btn-ghost" onClick={() => openInApp("https://vants.cc/riot")}>Gestionar</button>
           </div>
         ) : !cargando && v && !v.riot ? (
           <div className="vp-aviso">

@@ -19,6 +19,7 @@ const desktopApi = {
   openInAppModal: (url) => ipcRenderer.invoke('vants:open-inapp-modal', String(url || '')),
   // Inicio de sesión dentro del launcher (Google, Discord, Windows Hello)
   authOAuth: (proveedor) => ipcRenderer.invoke('vants:auth-oauth', String(proveedor || '')),
+  riotConectar: (url) => ipcRenderer.invoke('vants:riot-conectar', String(url || '')),
   authHelloEstado: () => ipcRenderer.invoke('vants:auth-hello-estado'),
   authHelloActivar: () => ipcRenderer.invoke('vants:auth-hello-activar'),
   authHelloEntrar: () => ipcRenderer.invoke('vants:auth-hello-entrar'),

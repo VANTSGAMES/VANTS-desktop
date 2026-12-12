@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { fetchProgresoValorant, openInApp, type InsigniaCatalogItem, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
+import { conectarRiot, estadoRiot, fetchProgresoValorant, openInApp, sincronizarRiot, type EstadoRiot, type InsigniaCatalogItem, type JugadorItem, type ProgresoValorant } from "../lib/vantsApi";
 import { CATEGORIAS, PESTANAS_CLASIF, PanelValorant, ROLES, VISTAS, type Vista } from "./PanelValorant";
 import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada } from "./PortadaExtras";
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
@@ -97,24 +97,53 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
   }
 }
 
+const ERRORES_RIOT: Record<string, string> = {
+  riot_no_configurado: "La conexión con Riot todavía no está activa en VANTS.",
+  cuenta_en_uso: "Esa cuenta de Riot ya está conectada a otro perfil de VANTS.",
+  estado_invalido: "El enlace caducó. Vuelve a intentarlo.",
+  intercambio: "Riot no confirmó tu cuenta. Inténtalo de nuevo.",
+  red_no_disponible: "Sin conexión. Inténtalo de nuevo.",
+};
+
 export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
   const [cargando, setCargando] = useState(false);
 
+  const [riot, setRiot] = useState<EstadoRiot | null>(null);
+  const [riotMsg, setRiotMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [conectando, setConectando] = useState(false);
+
   useEffect(() => {
     if (!token) return;
     let vivo = true;
     const cargar = async () => {
       setCargando(true);
-      const r = await fetchProgresoValorant(token);
-      if (vivo) { setV(r); setCargando(false); }
+      const [r, er] = await Promise.all([fetchProgresoValorant(token), estadoRiot(token)]);
+      if (vivo) { setV(r); setRiot(er); setCargando(false); }
     };
     void cargar();
     const t = window.setInterval(() => void cargar(), 120_000);
     return () => { vivo = false; window.clearInterval(t); };
   }, [token]);
+
+  const conectar = async () => {
+    if (!token) return;
+    setConectando(true);
+    setRiotMsg(null);
+    const r = await conectarRiot(token);
+    if (r.ok) {
+      setRiotMsg({ ok: true, texto: `${r.riot ? r.riot + " conectado" : "Cuenta de Riot conectada"}. Importando tus partidas…` });
+      await sincronizarRiot(token);
+      const [p, er] = await Promise.all([fetchProgresoValorant(token), estadoRiot(token)]);
+      setV(p);
+      setRiot(er);
+    } else if (r.error !== "cancelado") {
+      setRiotMsg({ ok: false, texto: ERRORES_RIOT[r.error || ""] || "No se pudo conectar con Riot (" + (r.error || "error") + ")." });
+    }
+    setConectando(false);
+  };
 
   const filtro = filtros[vista];
   const datos: DatosMas = {
@@ -226,12 +255,22 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
             <div><strong>Inicia sesión para ver tu VALORANT</strong><p>Tus partidas, agentes, mapas y rango salen de tu cuenta de VANTS con tu Riot ID vinculado.</p></div>
             <button type="button" className="fc-btn-red" onClick={entrar}>Iniciar sesión</button>
           </div>
+        ) : riot?.disponible && !riot.conectado ? (
+          <div className="vp-aviso">
+            <div><strong>Conecta tu cuenta de Riot</strong><p>Entra una vez con Riot y VANTS importará tus partidas: rango exacto, victorias, K/D, headshot %, agentes y mapas.</p></div>
+            <button type="button" className="fc-btn-red" disabled={conectando} onClick={() => void conectar()} data-testid="conectar-riot">{conectando ? "Conectando…" : "Conectar con Riot"}</button>
+          </div>
+        ) : riot?.conectado && v?.fuente !== "riot" ? (
+          <div className="vp-aviso">
+            <div><strong>Importando tus partidas de Riot</strong><p>{riot.riot} está conectado. Tus estadísticas aparecerán en unos minutos.</p></div>
+          </div>
         ) : !cargando && v && !v.riot ? (
           <div className="vp-aviso">
             <div><strong>VALORANT sin vincular</strong><p>Vincula tu Riot ID en vants.cc para ver tu rango, RR y tus partidas. Agentes, armas y mapas ya los puedes ver.</p></div>
             <button type="button" className="fc-btn-red" onClick={() => openInApp("https://vants.cc/perfil")}>Vincular Riot ID</button>
           </div>
         ) : null}
+        {riotMsg && <p className={"vx-canje-aviso" + (riotMsg.ok ? " ok" : "")} role="status">{riotMsg.texto}</p>}
 
         <PanelValorant
           v={v}

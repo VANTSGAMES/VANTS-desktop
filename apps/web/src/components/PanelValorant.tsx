@@ -108,19 +108,22 @@ export function PanelValorant(props: Props) {
   const arte = (nombre: string | null) => (nombre ? agenteCat.get(clave(nombre)) : undefined);
 
   const s = v?.stats || {};
-  const tot = partidas.reduce((t, p) => ({ k: t.k + p.kills, d: t.d + p.muertes, a: t.a + p.asistencias, w: t.w + (p.victoria ? 1 : 0) }), { k: 0, d: 0, a: 0, w: 0 });
+  const ultimas = partidas.reduce((t, p) => ({ k: t.k + p.kills, d: t.d + p.muertes, a: t.a + p.asistencias, w: t.w + (p.victoria ? 1 : 0) }), { k: 0, d: 0, a: 0, w: 0 });
+  // Con la cuenta de Riot conectada, el servidor manda totales de todo el historial leído.
+  const conTotales = v?.fuente === "riot" && s.kills != null && s.muertes != null;
+  const tot = conTotales ? { k: s.kills ?? 0, d: s.muertes ?? 0, a: s.asistencias ?? 0, w: ultimas.w } : ultimas;
   const acsLista = partidas.map((p) => p.acs).filter((x): x is number => x != null);
   const comp = v?.competitivas ?? null;
   const vic = v?.victorias ?? null;
   const d: Datos = {
     v, partidas, porAgente, porMapa, arte, cat, jugar, irA, cargando,
-    winRate: comp && vic != null ? pct(vic, comp) : pct(tot.w, partidas.length),
+    winRate: conTotales && s.winrate != null ? s.winrate : comp && vic != null ? pct(vic, comp) : pct(tot.w, partidas.length),
     ganadas: vic ?? tot.w,
-    perdidas: comp != null && vic != null ? comp - vic : partidas.length - tot.w,
+    perdidas: conTotales && s.derrotas != null ? s.derrotas : comp != null && vic != null ? comp - vic : partidas.length - tot.w,
     kd: s.kd ?? (tot.d ? tot.k / tot.d : null),
     hs: s.hs ?? null,
     acsLista, acsMedio: media(acsLista), tot,
-    sinPartidas: propio ? (cargando ? "Cargando tus partidas…" : "Sin partidas recientes. Usa /stats general en el Discord de VANTS para refrescarlas.") : "Las partidas solo se ven en el perfil propio.",
+    sinPartidas: propio ? (cargando ? "Cargando tus partidas…" : "Sin partidas recientes. Conecta tu cuenta de Riot para importarlas.") : "Las partidas solo se ven en el perfil propio.",
   };
 
   return (

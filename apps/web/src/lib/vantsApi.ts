@@ -112,6 +112,7 @@ export interface VantsDesktopBridge {
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
   openInAppModal?: (url: string) => Promise<{ ok: boolean; error?: string }>;
   authOAuth?: (proveedor: string) => Promise<{ ok: boolean; session?: AuthSession; error?: string }>;
+  riotConectar?: (url: string) => Promise<{ ok: boolean; riot?: string | null; error?: string }>;
   authHelloEstado?: () => Promise<{ disponible: boolean; motivo: string; activo: boolean }>;
   authHelloActivar?: () => Promise<{ ok: boolean; error?: string }>;
   authHelloEntrar?: () => Promise<{ ok: boolean; session?: AuthSession; error?: string }>;
@@ -491,6 +492,37 @@ export async function cambiarCreditosPorPase(token: string): Promise<{ ok: boole
     const res = await fetch(VANTS_INT_ORIGIN + "/recompensas/pase", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
     const j = (await res.json().catch(() => ({}))) as { ok?: boolean; dias?: number; hasta?: string; saldo?: number; error?: string };
     return j.ok ? { ok: true, dias: j.dias, hasta: j.hasta, saldo: j.saldo } : { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}
+
+export interface EstadoRiot { disponible: boolean; conectado: boolean; riot: string | null; sincronizado: string | null; partidas: number; pendientes: number | null }
+
+export async function estadoRiot(token: string): Promise<EstadoRiot | null> {
+  return getIntAuth<EstadoRiot>("/riot/estado", token);
+}
+
+/** «Conectar con Riot»: en el launcher abre el inicio de sesión de Riot en una ventana propia. */
+export async function conectarRiot(token: string): Promise<{ ok: boolean; riot?: string | null; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/riot/conectar", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; error?: string };
+    if (!j.ok || !j.url) return { ok: false, error: j.error || "http_" + res.status };
+    const b = puenteAuth();
+    if (b?.riotConectar) return b.riotConectar(j.url);
+    window.open(j.url, "_blank", "noopener");
+    return { ok: true, riot: null };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}
+
+export async function sincronizarRiot(token: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/riot/sincronizar", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return j.ok ? { ok: true } : { ok: false, error: j.error || "http_" + res.status };
   } catch {
     return { ok: false, error: "red_no_disponible" };
   }

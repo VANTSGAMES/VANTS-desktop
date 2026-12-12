@@ -106,6 +106,47 @@ function crearAuthLauncher({ app, BrowserWindow, safeStorage, getParent, icono }
     });
   }
 
+  /**
+   * «Conectar con Riot» (VALORANT): abre el inicio de sesión de Riot dentro del launcher.
+   * El servidor guarda la cuenta al volver; aquí solo se espera a la página final
+   * (vants.cc/auth/riot/listo) y se cierra la ventana.
+   */
+  function riotConectar(url) {
+    let u;
+    try { u = new URL(String(url || '')); } catch { return Promise.resolve({ ok: false, error: 'url_no_valida' }); }
+    if (u.protocol !== 'https:' || u.hostname !== 'auth.riotgames.com') return Promise.resolve({ ok: false, error: 'url_no_valida' });
+    if (ventana && !ventana.isDestroyed()) ventana.close();
+    return new Promise((resolve) => {
+      let hecho = false;
+      const win = new BrowserWindow({
+        width: 520, height: 760, parent: getParent() || undefined, modal: false, autoHideMenuBar: true,
+        backgroundColor: '#08080A', title: 'VANTS · Conectar con Riot', icon: icono,
+        webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition: 'persist:vants-auth' },
+      });
+      ventana = win;
+      const wc = win.webContents;
+      wc.setUserAgent(UA_NAVEGADOR(wc.getUserAgent()));
+      wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+      const terminar = (res, espera = 0) => {
+        if (hecho) return;
+        hecho = true;
+        setTimeout(() => { if (!win.isDestroyed()) win.close(); }, espera);
+        resolve(res);
+      };
+      const mirar = (_e, dest) => {
+        const d = (() => { try { return new URL(dest); } catch { return null; } })();
+        if (!d || d.hostname !== 'vants.cc' || d.pathname !== '/auth/riot/listo') return;
+        // Se deja ver la página «cuenta conectada» un momento antes de cerrar.
+        if (d.searchParams.get('ok') === '1') terminar({ ok: true, riot: d.searchParams.get('nick') || null }, 1800);
+        else terminar({ ok: false, error: d.searchParams.get('error') || 'error' }, 2500);
+      };
+      wc.on('did-navigate', mirar);
+      wc.on('will-redirect', mirar);
+      win.on('closed', () => { ventana = null; terminar({ ok: false, error: 'cancelado' }); });
+      win.loadURL(u.toString()).catch(() => terminar({ ok: false, error: 'red_no_disponible' }));
+    });
+  }
+
   /** Windows Hello mediante UserConsentVerifier (WinRT) en un PowerShell oculto. */
   function hello(accion) {
     if (process.platform !== 'win32') return Promise.resolve('NoDisponible');
@@ -167,7 +208,7 @@ function crearAuthLauncher({ app, BrowserWindow, safeStorage, getParent, icono }
 
   function olvidar() { ultimoRt = null; }
 
-  return { oauth, helloEstado, helloActivar, helloEntrar, helloQuitar, recordar, olvidar };
+  return { oauth, riotConectar, helloEstado, helloActivar, helloEntrar, helloQuitar, recordar, olvidar };
 }
 
 module.exports = { crearAuthLauncher, canjear };

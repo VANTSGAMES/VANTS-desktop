@@ -518,6 +518,7 @@ const authLauncher = crearAuthLauncher({
   icono: path.join(__dirname, 'build', 'icon.png'),
 });
 ipcMain.handle('vants:auth-oauth', (_evt, proveedor) => authLauncher.oauth(String(proveedor || '')));
+ipcMain.handle('vants:riot-conectar', (_evt, url) => authLauncher.riotConectar(String(url || '')));
 ipcMain.handle('vants:auth-hello-estado', () => authLauncher.helloEstado());
 ipcMain.handle('vants:auth-hello-activar', () => authLauncher.helloActivar());
 ipcMain.handle('vants:auth-hello-entrar', () => authLauncher.helloEntrar());

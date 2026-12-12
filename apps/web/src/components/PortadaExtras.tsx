@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { openInApp, type DirectoItem, type TorneoDesktopItem } from "../lib/vantsApi";
 import { cargarColecciones, cargarSkins, type ColeccionCat, type SkinCat } from "../lib/valorantCatalogo";
+import { CuadroTorneo } from "./PortadaNuevas";
 
 /**
  * Pantallas de la portada que no son del tracker: Directos, Tienda, Torneos y Clips.
@@ -91,6 +92,7 @@ export function VistaDirectos({ directos, ver, filtro }: { directos: DirectoItem
             {!lista.length && <li className="vx-vacio">Sin canales.</li>}
           </ul>
           {d && <button type="button" className="vx-btn-rojo" onClick={() => ver(d)}>VER A {d.nombre.toUpperCase()}</button>}
+          {d && <button type="button" className="vx-btn-gris vn-chat" onClick={() => openInApp(d.plataforma === "kick" ? `https://kick.com/popout/${d.canal}/chat` : `https://www.twitch.tv/popout/${d.canal}/chat?popout=`)}>CHAT EN VIVO DE {d.nombre.toUpperCase()}</button>}
         </aside>
       </div>
     </div>
@@ -245,6 +247,7 @@ export function VistaTorneos({ torneos, filtro, crear }: { torneos: TorneoDeskto
           </section>
         </div>
         <aside className="vx-card vx-to-lado">
+          <CuadroTorneo slug={t?.slug || null} />
           <div className="vx-cab"><h3>TODOS LOS TORNEOS</h3><span className="vx-link-gris">{lista.length}</span></div>
           <ul className="vx-to-lista">
             {lista.map((x) => (

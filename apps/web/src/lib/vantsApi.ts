@@ -701,3 +701,76 @@ export async function fetchProgresoValorant(token: string): Promise<ProgresoValo
   const p = await getIntAuth<{ valorant?: ProgresoValorant }>("/progreso", token);
   return p?.valorant ?? null;
 }
+
+/* ───── Pantallas nuevas de la portada (inventario, mis eventos, mi equipo) ───── */
+
+export interface PlanCreditosVants { id: string; nombre: string; activo: boolean; owner: boolean; recurrente: boolean; dias_restantes: number | null; caduca: string | null }
+export interface ResumenCreditosVants {
+  saldo: number; tope: number; porcentaje: number; racha: number; bono_hoy: boolean; ilimitado: boolean; descuento_creditos: number;
+  proximo_bono: { en: string; creditos: number }; plan: PlanCreditosVants; movimientos: MovCreditos[];
+}
+
+async function getAuth<T>(token: string, path: string): Promise<T | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + path, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Resumen completo de créditos: saldo, tope, racha, bono de hoy, plan y movimientos. */
+export function resumenCreditos(token: string): Promise<ResumenCreditosVants | null> {
+  return getAuth<ResumenCreditosVants>(token, "/creditos");
+}
+
+/** Cobra el bono diario (una vez por día; el servidor es idempotente). */
+export async function cobrarBonoDiario(token: string): Promise<{ concedido: boolean; abonado?: number; racha?: number; saldo?: number } | null> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/creditos/bono", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/json", "Content-Type": "application/json" }, body: "{}" });
+    if (!res.ok) return null;
+    return (await res.json()) as { concedido: boolean; abonado?: number; racha?: number; saldo?: number };
+  } catch {
+    return null;
+  }
+}
+
+export interface InscripcionVants { id: string; slug: string; name: string; tag: string; status: string; created_at: string; torneo: string | null; starts_at: string | null; estado: string | null; game_slug: string | null }
+export async function misInscripciones(token: string): Promise<InscripcionVants[] | null> {
+  const j = await getAuth<{ inscripciones?: InscripcionVants[] }>(token, "/mis-inscripciones");
+  return j ? (Array.isArray(j.inscripciones) ? j.inscripciones : []) : null;
+}
+
+export interface MiembroEquipoVants { id?: string; nick: string; rol: string; unido: string; yo?: boolean }
+export interface MiEquipoVants { slug: string; nombre: string; tag: string | null; juego: string; region: string | null; logo_url?: string | null; capitan: boolean; codigo: string | null; miembros: MiembroEquipoVants[] }
+export async function misEquiposVants(token: string): Promise<MiEquipoVants[] | null> {
+  const j = await getAuth<{ equipos?: MiEquipoVants[] }>(token, "/mis-equipos");
+  return j ? (Array.isArray(j.equipos) ? j.equipos : []) : null;
+}
+
+export interface FichaMiembroVants { nick: string; rol: string; nivel: number | null; elo: number | null; avatar?: string | null }
+/** Ficha pública del equipo (nivel y ELO de FACEIT de cada miembro). */
+export async function fichaEquipoVants(slug: string): Promise<FichaMiembroVants[]> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/equipos/" + encodeURIComponent(slug), { headers: { Accept: "application/json" } });
+    if (!res.ok) return [];
+    const j = (await res.json()) as { miembros?: FichaMiembroVants[] };
+    return Array.isArray(j.miembros) ? j.miembros : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface LlaveBracket { ronda: string; slot: number; team_a: string | null; team_b: string | null; score_a: number | null; score_b: number | null; estado: string | null; ganador: string | null }
+/** Cuadro público de un torneo (vacío si todavía no se ha generado). */
+export async function fetchBracket(slug: string): Promise<LlaveBracket[]> {
+  try {
+    const res = await fetch(VANTS_SITE_ORIGIN + "/api/torneos/bracket?torneo=" + encodeURIComponent(slug), { headers: { Accept: "application/json" } });
+    if (!res.ok) return [];
+    const j = (await res.json()) as { bracket?: LlaveBracket[] };
+    return Array.isArray(j.bracket) ? j.bracket : [];
+  } catch {
+    return [];
+  }
+}

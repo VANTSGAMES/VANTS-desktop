@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Ico } from "./Ico";
 import { openInApp, type DirectoItem, type TorneoDesktopItem } from "../lib/vantsApi";
 import { cargarColecciones, cargarSkins, type ColeccionCat, type SkinCat } from "../lib/valorantCatalogo";
 import { CuadroTorneo } from "./PortadaNuevas";
@@ -213,7 +214,7 @@ export function VistaTorneos({ torneos, filtro, crear }: { torneos: TorneoDeskto
                     <div><small>REGIÓN</small><strong>{(t.region || "LATAM").toUpperCase()}</strong></div>
                   </div>
                   <div className="vx-to-botones">
-                    <button type="button" className="vx-to-inscribir" onClick={() => abrir(t)}><strong>✕ INSCRIBIR EQUIPO</strong><small>{t.inscritos ?? 0}/{t.max_equipos ?? 16} equipos inscritos</small></button>
+                    <button type="button" className="vx-to-inscribir" onClick={() => abrir(t)}><strong><Ico n="espadas" className="vi-btn" />INSCRIBIR EQUIPO</strong><small>{t.inscritos ?? 0}/{t.max_equipos ?? 16} equipos inscritos</small></button>
                     <button type="button" className="vx-to-ver" onClick={() => abrir(t)}>VER TORNEO</button>
                   </div>
                 </div>
@@ -302,7 +303,7 @@ export function VistaClips({ clips, filtro, irClipper, espacioMb }: { clips: Cli
             <div className="vx-cl-herr">
               <div className="vx-cl-dato"><small>CLIPS LOCALES</small><strong>{clips.filter((x) => x.source === "local").length}</strong></div>
               <div className="vx-cl-dato"><small>ESPACIO USADO</small><strong>{espacioMb >= 1024 ? `${(espacioMb / 1024).toFixed(1)} GB` : `${Math.round(espacioMb)} MB`}</strong></div>
-              <button type="button" className="vx-jugar" onClick={irClipper}><strong>✕ ABRIR VANTS CLIPPER</strong><small>Graba, recorta y comparte tus jugadas</small></button>
+              <button type="button" className="vx-jugar" onClick={irClipper}><strong><Ico n="espadas" className="vi-btn" />ABRIR VANTS CLIPPER</strong><small>Graba, recorta y comparte tus jugadas</small></button>
             </div>
           </section>
         </div>

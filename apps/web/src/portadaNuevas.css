@@ -107,3 +107,27 @@ button.vn-eq:hover { border-color: rgba(31,211,164,0.45); }
 .vn-form select option { background: #1b1b24; }
 .vx-mas-chat button + button { margin-top: 4px; }
 @media (max-width: 1100px) { .vn-fila2 { grid-template-columns: minmax(0, 1fr); } .vn-k4, .vn-paquetes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vn-paq-caja .vx-cab, .vn-paquetes { max-width: none; } }
+/* Iconos de las láminas en Tienda */
+.vn-tend { display: inline-flex; align-items: center; gap: 8px; color: var(--vx-claro); font-size: 11px; font-weight: 800; }
+.vn-tend b { color: #fff; font-size: 14px; } .vn-tend-img { width: 56px; height: 18px; }
+.vn-arte-cofre { position: absolute; right: 30%; bottom: 8px; width: 120px; height: auto; z-index: 0; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.5)); }
+.vn-concepto-img { width: 22px; height: 22px; }
+.vn-metodo { display: inline-flex; align-items: center; gap: 8px; } .vn-metodo-img { width: 18px; height: 18px; }
+.vn-saldo { align-items: center; } .vn-saldo span { display: inline-flex; align-items: center; gap: 6px; } .vn-saldo-img { width: 22px; height: 22px; }
+.vn-paq-arte { width: 76px; height: 62px; object-fit: contain; align-self: flex-end; margin: -40px -4px 0 0; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); }
+.vn-metodos { display: flex; gap: 8px; margin: 6px 0; }
+.vn-metodos span { width: 64px; height: 40px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--vx-borde); background: rgba(0,0,0,0.25); }
+.vn-metodos span.on { border-color: rgba(31,211,164,0.55); box-shadow: 0 0 10px rgba(31,211,164,0.2); }
+.vn-metodos .vi { max-width: 52px; max-height: 30px; }
+.vn-cat-img { width: 34px; height: 34px; flex: none; }
+.vn-chat-img { width: 26px; height: 26px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.vn-eq { position: relative; }
+.vn-eq-img { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; opacity: 0.95; }
+.vn-arte-cofre.inv { right: 19%; bottom: 8px; width: 112px; }
+.vn-li-ico { width: 26px; height: 26px; flex: none; order: 3; align-self: center; }
+.vn-btn-txt { display: inline-flex; align-items: center; justify-content: center; }
+.vn-paq-arte { position: absolute; top: 12px; right: 8px; width: 62px; height: 56px; margin: 0; }
+.vn-paq > small, .vn-paq > strong, .vn-paq > b { max-width: calc(100% - 64px); }
+.vn-paq > em { margin-top: 2px; }
+.vx-mas-chat > div:first-child { display: flex; align-items: center; justify-content: flex-start; gap: 0; }
+.vx-mas-chat > div:first-child em { margin-left: auto; }

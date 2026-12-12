@@ -716,3 +716,33 @@ button.vp-campana:hover { background: rgba(255, 255, 255, 0.06); }
 .vx-pase small { color: #a7abb8; font-size: 12px; }
 .vp-aviso-botones { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 .vp-aviso p b { color: #fff; }
+/* Barra con los iconos de las láminas */
+.vi { display: block; object-fit: contain; user-select: none; }
+.vp-nav-img { width: 22px; height: 22px; opacity: 0.62; transition: opacity .15s, transform .15s; }
+.vp-nav-btn:hover .vp-nav-img { opacity: 1; transform: scale(1.06); }
+.vp-nav-btn.activo:has(.vp-nav-tile) { background: none; box-shadow: none; }
+.vp-nav-tile { width: 40px; height: 40px; filter: drop-shadow(0 0 8px rgba(255,70,85,0.45)); }
+.vi-btn { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; filter: brightness(0) invert(1); }
+.vx-modo-img { width: 30px; height: 30px; flex: none; }
+.vx-mas-orbes.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vx-orbe-img { width: 74px; height: 74px; border-radius: 50%; transition: transform .2s; }
+.vx-mas-orbe:hover .vx-orbe-img { transform: scale(1.06) rotate(-4deg); }
+.vx-mas-orbe.dano .vx-orbe-img { filter: drop-shadow(0 0 14px rgba(255,70,85,0.7)); }
+.vx-mas-orbe.pistola .vx-orbe-img { filter: drop-shadow(0 0 14px rgba(245,197,66,0.75)); }
+.vx-mas-orbe.paranoia .vx-orbe-img { filter: drop-shadow(0 0 14px rgba(155,92,255,0.75)); }
+.vx-mas-orbe.dano small { color: #ff9aa4; } .vx-mas-orbe.pistola small { color: #f5d77a; } .vx-mas-orbe.paranoia small { color: #c4a8ff; }
+.vx-mas-orbe strong { font-size: 11px; }
+.vx-chips3 { display: inline-flex; gap: 6px; }
+.vx-chips3 b { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); font-size: 12px; font-weight: 900; }
+.vx-chips3 .vi { width: 14px; height: 14px; }
+.vx-escalera { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 10px 0 6px; }
+.vx-escalera div { display: grid; justify-items: center; gap: 3px; opacity: 0.55; }
+.vx-escalera div.on { opacity: 1; } .vx-escalera div.on small { color: var(--vx-teal); }
+.vx-escalera .vi { width: 34px; height: 34px; } .vx-escalera div.on .vi { width: 42px; height: 42px; filter: drop-shadow(0 0 10px rgba(31,211,164,0.5)); }
+.vx-escalera small { font-size: 9.5px; font-weight: 800; color: var(--vx-gris); }
+.vx-esc-flecha { color: var(--vx-gris); font-weight: 900; }
+.vx-cola-ico { display: inline-flex; gap: 6px; }
+.vx-cola-ico .vi { width: 30px; height: 30px; padding: 4px; border-radius: 8px; border: 1px solid var(--vx-borde); background: rgba(0,0,0,0.25); }
+.vx-mas-agenda button { position: relative; padding-right: 44px !important; }
+.vx-agenda-ico { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; max-width: 40px; }
+li.ongoing .vx-agenda-ico { width: 40px; height: 16px; }

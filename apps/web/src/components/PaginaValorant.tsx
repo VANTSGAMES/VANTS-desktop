@@ -5,6 +5,7 @@ import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada 
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
 import { AccesosPie, type MenuAppProps } from "./MenuApp";
 import { Campana } from "./Campana";
+import { Ico } from "./Ico";
 import { VistaRecargarNueva, VistaSoporteNueva, VistaTransaccionesNueva } from "./PortadaCompras";
 import { VistaEquipoNueva, VistaEventosNueva, VistaInventarioNueva } from "./PortadaNuevas";
 import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaHistorial, VistaLigas, VistaModo, VistaPartidos, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
@@ -28,20 +29,21 @@ const MODOS_TAB: [VistaP, string][] = [["combate", "COMPETITIVO"], ["unrated", "
 const TIENDA_TAB: [VistaP, string][] = [["tienda", "COLECCIONES"], ["recargar", "RECARGAR"], ["canjear", "CANJEAR CÓDIGOS"], ["transacciones", "HISTORIAL DE COMPRAS"], ["inventario", "INVENTARIO"], ["soporte", "SOPORTE"]];
 const TORNEOS_TAB: [VistaP, string][] = [["torneos", "TORNEOS"], ["partidos", "PARTIDOS"], ["ligas", "LIGAS"], ["copas", "COPAS"], ["agenda", "AGENDA"], ["eventos", "MIS EVENTOS"]];
 
-const ICONOS: Partial<Record<VistaP, ReactNode>> = {
-  resumen: <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>,
-  combate: <svg viewBox="0 0 24 24"><path d="M4 4l9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3" /></svg>,
-  agentes: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7" /></svg>,
-  mapas: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
-  armas: <svg viewBox="0 0 24 24"><path d="M4 7h14v4h-5l-1 2H9l-1 5H5l1-5H4z" /></svg>,
-  clasificacion: <svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></svg>,
-  directos: <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" /></svg>,
-  clips: <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" /></svg>,
-  torneos: <svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM4 15h4v4H4zM8 7h3v10H8M11 12h4M15 10h5v4h-5z" /></svg>,
-  tienda: <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>,
-  historial: <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2" /></svg>,
-  equipo: <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6-.4 5 1.3 6 4.4" /></svg>,
+/** Icono de la barra: el plateado de las láminas y, en la sección abierta, su versión en rojo. */
+const ICONO_NAV: Partial<Record<VistaP, string>> = {
+  resumen: "resumen", combate: "combate", agentes: "agentes", mapas: "mapas", armas: "armas", clasificacion: "clasificacion",
+  historial: "historial", equipo: "equipo", directos: "directos", clips: "clips", torneos: "torneos", tienda: "tienda",
 };
+const ICONO_ACTIVO: Partial<Record<VistaP, string>> = {
+  resumen: "t-resumen", combate: "t-combate", unrated: "t-combate", deathmatch: "t-combate", spikerush: "t-combate", escalada: "t-combate",
+  armas: "t-armas", clasificacion: "t-clasificacion", historial: "t-historial", equipo: "t-equipo", directos: "t-directos",
+  torneos: "t-torneos", partidos: "t-partidos", ligas: "t-ligas", copas: "t-copas", agenda: "t-agenda", eventos: "t-eventos",
+  tienda: "t-tienda", recargar: "t-tienda", canjear: "t-tienda", transacciones: "t-transacciones", inventario: "t-inventario", soporte: "t-soporte",
+};
+function IconoNav({ id, activo, vista }: { id: VistaP; activo: boolean; vista: VistaP }) {
+  const t = activo ? ICONO_ACTIVO[vista] || ICONO_ACTIVO[id] : undefined;
+  return t ? <Ico n={t} className="vp-nav-tile" /> : <Ico n={ICONO_NAV[id] || "resumen"} className="vp-nav-img" />;
+}
 const EXTRAS: { id: Extra; label: string }[] = [
   { id: "historial", label: "Historial" },
   { id: "equipo", label: "Mi equipo" },
@@ -210,14 +212,14 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
             const label = VISTAS.find((x) => x.id === id)?.label;
             return (
               <button key={id} type="button" className={"vp-nav-btn" + (grupo === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={grupo === id ? "page" : undefined}>
-                {ICONOS[id]}
+                <IconoNav id={id} activo={grupo === id} vista={vista} />
               </button>
             );
           })}
           <span className="vp-nav-sep" aria-hidden="true" />
           {EXTRAS.map(({ id, label }) => (
             <button key={id} type="button" className={"vp-nav-btn" + (grupo === id ? " activo" : "")} onClick={() => setVista(id)} title={label} aria-label={label} aria-current={grupo === id ? "page" : undefined}>
-              {ICONOS[id]}
+              <IconoNav id={id} activo={grupo === id} vista={vista} />
             </button>
           ))}
         </div>

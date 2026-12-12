@@ -41,23 +41,23 @@ export interface DatosMas {
 }
 
 /* ───────────── utilidades ───────────── */
-const fmt = (n: number | null | undefined, d = 0) => (n == null || Number.isNaN(n) ? "—" : n.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d }));
-const iniciales = (s: string) => s.replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "V";
+export const fmt = (n: number | null | undefined, d = 0) => (n == null || Number.isNaN(n) ? "—" : n.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d }));
+export const iniciales = (s: string) => s.replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "V";
 
-function Img({ src, alt, className }: { src: string | null | undefined; alt: string; className: string }) {
+export function Img({ src, alt, className }: { src: string | null | undefined; alt: string; className: string }) {
   const [mal, setMal] = useState(false);
   useEffect(() => setMal(false), [src]);
   if (!src || mal) return <span className={className + " vx-sin-arte"}>{iniciales(alt)}</span>;
   return <img src={src} alt={alt} className={className} referrerPolicy="no-referrer" onError={() => setMal(true)} />;
 }
 
-function useCatalogo() {
+export function useCatalogo() {
   const [c, setC] = useState<Catalogo | null>(null);
   useEffect(() => { void cargarCatalogo().then(setC); }, []);
   return c;
 }
 
-function Titulo({ t, pill, extra }: { t: string; pill: string; extra?: ReactNode }) {
+export function Titulo({ t, pill, extra }: { t: string; pill: string; extra?: ReactNode }) {
   return <div className="vx-titulo-seccion"><h2>{t}</h2><span className="vx-pill">{pill}</span>{extra && <div className="vx-titulo-extra">{extra}</div>}</div>;
 }
 
@@ -71,11 +71,11 @@ function Anillo({ pct, color = "#1fd3a4", label, valor }: { pct: number; color?:
   );
 }
 
-function Kpi({ k, v, tono }: { k: string; v: ReactNode; tono?: string }) {
+export function Kpi({ k, v, tono }: { k: string; v: ReactNode; tono?: string }) {
   return <div className={"vx-kpi caja" + (tono ? " " + tono : "")}><small>{k}</small><strong>{v}</strong></div>;
 }
 
-function Vacio({ t, p, children }: { t: string; p: string; children?: ReactNode }) {
+export function Vacio({ t, p, children }: { t: string; p: string; children?: ReactNode }) {
   return <div className="vx-mas-vacio"><strong>{t}</strong><p>{p}</p>{children}</div>;
 }
 

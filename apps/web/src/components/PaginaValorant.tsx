@@ -5,7 +5,8 @@ import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada 
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
 import { AccesosPie, type MenuAppProps } from "./MenuApp";
 import { Campana } from "./Campana";
-import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaEventos, VistaHistorial, VistaInventario, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
+import { VistaEquipoNueva, VistaEventosNueva, VistaInventarioNueva } from "./PortadaNuevas";
+import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaHistorial, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
  * Portada del launcher: tracker de VALORANT a pantalla completa.
@@ -83,17 +84,17 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
   switch (x) {
     case "unrated": case "deathmatch": case "spikerush": case "escalada": return <VistaModo key={x} modo={x} d={d} />;
     case "historial": return <VistaHistorial d={d} />;
-    case "equipo": return <VistaEquipo d={d} />;
+    case "equipo": return <VistaEquipoNueva d={d} respaldo={<VistaEquipo d={d} />} />;
     case "recargar": return <VistaRecargar d={d} />;
     case "canjear": return <VistaCanjear d={d} />;
     case "transacciones": return <VistaTransacciones d={d} />;
-    case "inventario": return <VistaInventario d={d} />;
+    case "inventario": return <VistaInventarioNueva d={d} />;
     case "soporte": return <VistaSoporte d={d} />;
     case "partidos": return <VistaPartidos d={d} />;
     case "ligas": return <VistaLigas d={d} />;
     case "copas": return <VistaCopas d={d} />;
     case "agenda": return <VistaAgenda d={d} />;
-    case "eventos": return <VistaEventos d={d} />;
+    case "eventos": return <VistaEventosNueva d={d} />;
   }
 }
 

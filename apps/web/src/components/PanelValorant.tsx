@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Ico } from "./Ico";
 import type { InsigniaCatalogItem, JugadorItem, PartidaValo, ProgresoValorant } from "../lib/vantsApi";
 import { CATEGORIAS_ARMA, cargarCatalogo, clave, type AgenteCat, type ArmaCat, type Catalogo } from "../lib/valorantCatalogo";
 
@@ -219,7 +220,7 @@ function VistaResumen({ d }: { d: Datos }) {
               <li key={i} className={p.victoria ? "gana" : "pierde"}>
                 <Img className="vx-ico-agente" src={d.arte(p.agente)?.icono} texto={p.agente || "?"} />
                 <div className="vx-lista-mapa"><strong>{(p.mapa || "—").toUpperCase()}</strong><span>{p.marcador || (p.victoria ? "Victoria" : "Derrota")}</span></div>
-                <div className="vx-lista-kda"><small>K / D / A</small><strong>{p.kills} / {p.muertes} / {p.asistencias}</strong></div>
+                <span className="vx-chips3" title="Bajas / muertes / asistencias"><b><Ico n="k-mira" />{p.kills}</b><b><Ico n="k-calavera" />{p.muertes}</b><b><Ico n="asistencia" />{p.asistencias}</b></span>
                 <RangoMini v={d.v} />
               </li>
             ))}
@@ -273,6 +274,7 @@ function Linea({ valores }: { valores: number[] }) {
   );
 }
 
+const ICONO_MODO: Record<string, string> = { unr: "m-unrated", dm: "m-deathmatch", spike: "m-spikerush", esc: "m-escalada" };
 const MODOS = [
   { id: "comp", nombre: "COMPETITIVO", sub: "5v5 · partidas con rango", real: true },
   { id: "unr", nombre: "SIN CLASIFICACIÓN", sub: "No lo registra VantsTracker", real: false },
@@ -307,14 +309,14 @@ function VistaCombate({ d }: { d: Datos }) {
           <div className="vx-modos-grid">
             {MODOS.map((m) => (
               <div key={m.id} className={"vx-modo" + (m.real ? " activo" : "")}>
-                {m.real ? <RangoMini v={d.v} /> : <span className="vx-modo-ico" aria-hidden="true" />}
+                {m.real && d.v?.icono ? <RangoMini v={d.v} /> : <Ico n={m.real ? "m-competitivo" : ICONO_MODO[m.id] || "combate"} className="vx-modo-img" />}
                 <div><strong>{m.nombre}</strong><small>{m.real && d.v?.tier ? `${d.v.tier}${d.v.rr != null ? ` · ${d.v.rr} RR` : ""}` : m.sub}</small></div>
                 {m.real && <i aria-hidden="true" />}
               </div>
             ))}
             {d.jugar ? (
               <button type="button" className="vx-jugar" onClick={d.jugar}>
-                <strong>✕ JUGAR VALORANT</strong>
+                <strong><Ico n="espadas" className="vi-btn" />JUGAR VALORANT</strong>
                 <small>Abre el juego desde tu biblioteca de VANTS PC</small>
               </button>
             ) : (
@@ -336,7 +338,7 @@ function VistaCombate({ d }: { d: Datos }) {
                   {mejor === x && <em>MEJOR PARTIDA</em>}
                 </div>
                 <Img className="vx-ico-agente lg" src={d.arte(x.agente)?.icono} texto={x.agente || "?"} />
-                <div className="vx-lista-kda"><small>K / D / A</small><strong>{x.kills} / {x.muertes} / {x.asistencias}</strong></div>
+                <span className="vx-chips3" title="Bajas / muertes / asistencias"><b><Ico n="k-mira" />{x.kills}</b><b><Ico n="k-calavera" />{x.muertes}</b><b><Ico n="asistencia" />{x.asistencias}</b></span>
                 <div className="vx-lista-kda"><small>ACS</small><strong>{x.acs ?? "—"}</strong></div>
                 <RangoMini v={d.v} />
               </li>

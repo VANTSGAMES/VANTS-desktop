@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Ico } from "./Ico";
 import {
   cobrarBonoDiario, fetchBracket, fichaEquipoVants, leerRecompensas, misEquiposVants, misInscripciones, openInApp, resumenCreditos,
   type FichaMiembroVants, type InscripcionVants, type LlaveBracket, type MiEquipoVants, type RecompensasVants, type ResumenCreditosVants,
@@ -38,7 +39,7 @@ function SinSesion({ t, d }: { t: string; d: DatosMas }) {
   return (
     <div className="vx vx-mas">
       <Titulo t={t} pill="INICIA SESIÓN" />
-      <section className="vx-card"><Vacio t="Entra con tu cuenta VANTS" p="Esta pantalla usa los datos de tu cuenta."><button type="button" className="vx-jugar vx-mas-jugar" onClick={d.entrar}><strong>✕ ENTRAR</strong><small>Google, Discord o correo</small></button></Vacio></section>
+      <section className="vx-card"><Vacio t="Entra con tu cuenta VANTS" p="Esta pantalla usa los datos de tu cuenta."><button type="button" className="vx-jugar vx-mas-jugar" onClick={d.entrar}><strong><Ico n="espadas" className="vi-btn" />ENTRAR</strong><small>Google, Discord o correo</small></button></Vacio></section>
     </div>
   );
 }
@@ -119,15 +120,16 @@ export function VistaInventarioNueva({ d }: { d: DatosMas }) {
               </div>
             </div>
             {arte && <img src={arte} alt="" className="vx-mas-heroe-arte" />}
+            <Ico n="cofre" className="vn-arte-cofre inv" />
           </section>
           <section className="vx-card">
             <div className="vx-cab"><h3>EQUIPADO Y TEMPORIZADORES</h3></div>
             <div className="vn-equipo">
-              <div className="vn-eq vn-sello" style={{ ["--c" as string]: sello?.color || "#8d949e" }}><small>SELLO DEL PERFIL</small><strong>{sello ? sello.nombre.toUpperCase() : "SIN SELLO"}</strong><em className={sello ? "ok" : ""}>{sello ? "EQUIPADO" : "CONSIGUE TU PRIMERA INSIGNIA"}</em>{sello && <i className="vn-sello-ico">{sello.code.slice(0, 2)}</i>}</div>
-              <button type="button" className="vn-eq" onClick={() => d.irVista("recargar")}><small>PLAN</small><strong>{c ? c.plan.nombre.toUpperCase() : "—"}</strong><em className={c && (c.plan.activo || c.plan.owner) ? "ok" : ""}>{!c ? "—" : c.plan.owner ? "PERMANENTE" : c.plan.activo ? (c.plan.dias_restantes != null ? `QUEDAN ${c.plan.dias_restantes} DÍAS` : "ACTIVO") : "GRATUITO"}</em></button>
-              <button type="button" className="vn-eq" onClick={() => d.irVista("transacciones")}><small>DESCUENTO EN CRÉDITOS</small><strong>{!c ? "—" : c.ilimitado ? "ILIMITADOS" : `-${c.descuento_creditos}%`}</strong><em className={c && c.descuento_creditos > 0 ? "ok" : ""}>{c && c.descuento_creditos > 0 ? "ACTIVO" : "MEJORA TU PLAN"}</em></button>
+              <div className="vn-eq vn-sello" style={{ ["--c" as string]: sello?.color || "#8d949e" }}><Ico n="medalla" className="vn-eq-img" /><small>SELLO DEL PERFIL</small><strong>{sello ? sello.nombre.toUpperCase() : "SIN SELLO"}</strong><em className={sello ? "ok" : ""}>{sello ? "EQUIPADO" : "CONSIGUE TU PRIMERA INSIGNIA"}</em>{sello && <i className="vn-sello-ico">{sello.code.slice(0, 2)}</i>}</div>
+              <button type="button" className="vn-eq" onClick={() => d.irVista("recargar")}><Ico n="escudo-cruz" className="vn-eq-img" /><small>PLAN</small><strong>{c ? c.plan.nombre.toUpperCase() : "—"}</strong><em className={c && (c.plan.activo || c.plan.owner) ? "ok" : ""}>{!c ? "—" : c.plan.owner ? "PERMANENTE" : c.plan.activo ? (c.plan.dias_restantes != null ? `QUEDAN ${c.plan.dias_restantes} DÍAS` : "ACTIVO") : "GRATUITO"}</em></button>
+              <button type="button" className="vn-eq" onClick={() => d.irVista("transacciones")}><Ico n="credito" className="vn-eq-img" /><small>DESCUENTO EN CRÉDITOS</small><strong>{!c ? "—" : c.ilimitado ? "ILIMITADOS" : `-${c.descuento_creditos}%`}</strong><em className={c && c.descuento_creditos > 0 ? "ok" : ""}>{c && c.descuento_creditos > 0 ? "ACTIVO" : "MEJORA TU PLAN"}</em></button>
               <button type="button" className="vx-jugar vx-mas-jugar vn-cta" disabled={!c || c.bono_hoy || c.ilimitado || cobrando} onClick={cobrar}>
-                <strong>✕ {c?.ilimitado ? "CRÉDITOS ILIMITADOS" : c?.bono_hoy ? "BONO DE HOY COBRADO" : "COBRAR BONO DIARIO"}</strong>
+                <strong><Ico n="espadas" className="vi-btn" />{c?.ilimitado ? "CRÉDITOS ILIMITADOS" : c?.bono_hoy ? "BONO DE HOY COBRADO" : "COBRAR BONO DIARIO"}</strong>
                 <small>{aviso || (!c ? (cargado ? "Sin datos de créditos" : "Cargando…") : c.ilimitado ? "Tu cuenta no gasta créditos" : c.bono_hoy ? `Próximo bono en ${falta(prox - ahora)} · +${fmt(c.proximo_bono.creditos)}` : `+${fmt(c.proximo_bono.creditos)} créditos · 1 listo`)}</small>
               </button>
             </div>
@@ -199,7 +201,7 @@ export function VistaEventosNueva({ d }: { d: DatosMas }) {
                 </>
               ) : (
                 <Vacio t="Aún no estás inscrito en ningún evento" p="Inscribe a tu equipo en un torneo o en una copa de la comunidad y lo verás aquí con su fecha y estado.">
-                  <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => d.irVista("torneos")}><strong>✕ DESCUBRIR TORNEOS</strong><small>Torneos y copas abiertos</small></button>
+                  <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => d.irVista("torneos")}><strong><Ico n="espadas" className="vi-btn" />DESCUBRIR TORNEOS</strong><small>Torneos y copas abiertos</small></button>
                 </Vacio>
               )}
             </div>
@@ -221,7 +223,7 @@ export function VistaEventosNueva({ d }: { d: DatosMas }) {
           {ins == null ? <p className="vx-vacio">Cargando…</p> : lista.length ? (
             <ul className="vn-lista">
               {lista.slice(0, 8).map((i) => { const e = etiqueta(i, ahora); return (
-                <li key={i.id} className={e.c}><span><em>{e.t}</em><strong>{(i.torneo || i.slug).toUpperCase()}</strong><small>{i.name}{i.tag ? ` [${i.tag}]` : ""} · {fechaCorta(i.starts_at)}</small></span><b className={"vn-badge " + (i.status === "confirmado" ? "ok" : i.status === "rechazado" ? "rech" : "pend")}>{i.status === "confirmado" ? "CONFIRMADA" : i.status === "rechazado" ? "RECHAZADA" : "PENDIENTE"}</b></li>
+                <li key={i.id} className={e.c}><Ico n={i.estado === "finished" ? "copa-plata" : "cuadro"} className="vn-li-ico" /><span><em>{e.t}</em><strong>{(i.torneo || i.slug).toUpperCase()}</strong><small>{i.name}{i.tag ? ` [${i.tag}]` : ""} · {fechaCorta(i.starts_at)}</small></span><b className={"vn-badge " + (i.status === "confirmado" ? "ok" : i.status === "rechazado" ? "rech" : "pend")}>{i.status === "confirmado" ? "CONFIRMADA" : i.status === "rechazado" ? "RECHAZADA" : "PENDIENTE"}</b></li>
               ); })}
             </ul>
           ) : <p className="vx-vacio">Tus inscripciones y su estado (pendiente, confirmada o rechazada) aparecerán aquí.</p>}
@@ -284,9 +286,9 @@ export function VistaEquipoNueva({ d, respaldo }: { d: DatosMas; respaldo: React
               <Kpi k="ELO medio" v={elos.length ? fmt(elos.reduce((a, b) => a + b, 0) / elos.length) : "—"} />
             </div>
             <div className="vn-acciones">
-              {eq.codigo && <button type="button" className="vn-eq" onClick={() => { void navigator.clipboard?.writeText(eq.codigo || ""); }}><small>INVITAR</small><strong>COPIAR CÓDIGO</strong><em className="ok">{eq.codigo}</em></button>}
-              <button type="button" className="vn-eq" onClick={() => d.ir("lfg")}><small>SCRIMS</small><strong>BUSCAR RIVAL</strong><em>Scrims y LFG</em></button>
-              <button type="button" className="vx-jugar vx-mas-jugar vn-cta" onClick={() => openInApp("https://vants.cc/mi-equipo/plantilla")}><strong>✕ GESTIONAR PLANTILLA</strong><small>Roles, retirar jugadores y datos del equipo</small></button>
+              {eq.codigo && <button type="button" className="vn-eq" onClick={() => { void navigator.clipboard?.writeText(eq.codigo || ""); }}><Ico n="mas" className="vn-eq-img" /><small>INVITAR</small><strong>COPIAR CÓDIGO</strong><em className="ok">{eq.codigo}</em></button>}
+              <button type="button" className="vn-eq" onClick={() => d.ir("lfg")}><Ico n="buscar-jugadores" className="vn-eq-img" /><small>SCRIMS</small><strong>BUSCAR RIVAL</strong><em>Scrims y LFG</em></button>
+              <button type="button" className="vx-jugar vx-mas-jugar vn-cta" onClick={() => openInApp("https://vants.cc/mi-equipo/plantilla")}><strong><Ico n="espadas" className="vi-btn" />GESTIONAR PLANTILLA</strong><small>Roles, retirar jugadores y datos del equipo</small></button>
             </div>
           </section>
         </div>

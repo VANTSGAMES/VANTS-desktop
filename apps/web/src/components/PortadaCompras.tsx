@@ -3,6 +3,7 @@ import {
   cambiarCreditosPorPase, canjearCodigo, enviarTicketSoporte, leerRecompensas, misPagos, misTicketsSoporte, openInApp, resumenCreditos,
   type PagoVants, type RecompensasVants, type ResumenCreditosVants, type TicketSoporteVants,
 } from "../lib/vantsApi";
+import { Ico } from "./Ico";
 import { ERRORES_CANJE, ERRORES_PASE, ESTADO_PAGO, Titulo, Vacio, fmt, textoMotivo, useCatalogo, type DatosMas, type PlanPortada } from "./PortadaMas";
 import "../portadaNuevas.css";
 
@@ -78,7 +79,7 @@ export function VistaTransaccionesNueva({ d }: { d: DatosMas }) {
       <Titulo t="HISTORIAL DE COMPRAS" pill={`COMPRAS Y SALDOS${pagos ? ` · ${ps.length} ${ps.length === 1 ? "COMPRA" : "COMPRAS"}` : ""}`} />
       <div className="vn-fila2">
         <section className="vx-card">
-          <div className="vx-cab"><h3>RESUMEN DE COMPRAS</h3><span className="vx-link-gris">{cargando ? "Cargando…" : "Datos de tu cuenta"}</span></div>
+          <div className="vx-cab"><h3>RESUMEN DE COMPRAS</h3><span className="vn-tend"><Ico n="tendencia" className="vn-tend-img" />{cargando ? "Cargando…" : <>TOTAL COMPRAS <b>{ps.length}</b></>}</span></div>
           <div className="vn-k4">
             <K t="TOTAL GASTADO" v={pagos ? (monedas.length ? dinero(monedas[0][1], monedas[0][0]) : dinero(0, "EUR")) : "—"} s={monedas.length > 1 ? `+ ${monedas.length - 1} moneda más` : `${pagados.length} ${pagados.length === 1 ? "pago" : "pagos"}`} />
             <K t="SALDO DE CRÉDITOS" v={cred ? (cred.ilimitado ? "∞" : fmt(cred.saldo)) : "—"} s={cred ? (cred.ilimitado ? "Ilimitados" : `de ${fmt(cred.tope)}`) : ""} />
@@ -88,6 +89,7 @@ export function VistaTransaccionesNueva({ d }: { d: DatosMas }) {
         </section>
         <section className="vx-card vx-mas-heroe vn-heroe">
           {arte && <img src={arte} alt="" className="vx-mas-heroe-arte" />}
+          <Ico n="monedas-5" className="vn-arte-cofre" />
           <div className="vx-mas-heroe-txt vn-compras-txt">
             <strong>TU HISTORIAL, SIN SORPRESAS</strong>
             <small>Pagos con Stripe y créditos ganados o gastados en VANTS. Nunca guardamos datos de tu tarjeta.</small>
@@ -111,8 +113,8 @@ export function VistaTransaccionesNueva({ d }: { d: DatosMas }) {
               <tr key={f.k}>
                 <td>{fechaTabla(f.fecha)}</td>
                 <td className="vn-ref">{f.ref}</td>
-                <td><span className={"vn-concepto " + f.tipo}><i aria-hidden="true">{f.tipo === "credito" ? "◆" : "€"}</i>{f.concepto}</span></td>
-                <td>{f.metodo}</td>
+                <td><span className={"vn-concepto " + f.tipo}><Ico n={f.tipo === "credito" ? "credito" : "vp"} className="vn-concepto-img" />{f.concepto}</span></td>
+                <td><span className="vn-metodo"><Ico n={f.tipo === "credito" ? "radianita" : f.metodo === "PayPal" ? "paypal" : "tarjeta"} className="vn-metodo-img" />{f.metodo}</span></td>
                 <td className={"vn-imp " + f.signo}>{f.importe}</td>
                 <td><span className={"vn-badge " + claseEstado(f.estado)}>{f.estado === "Pagado" ? "COMPLETADO" : f.estado.toUpperCase()}</span></td>
               </tr>
@@ -128,6 +130,7 @@ export function VistaTransaccionesNueva({ d }: { d: DatosMas }) {
 
 /* ───────────── Recargar (Top-up & Store) ───────────── */
 type Paquete = { id: string; plan: PlanPortada; period: "mo" | "yr" | "one_time"; sub: string; precio: string; extra: string | null; tag: string | null };
+const ARTE_PAQ = ["sobre", "monedas-2", "monedas-3", "monedas-4", "monedas-5"];
 const euros = (s: string) => { const m = s.match(/(\d+[.,]\d{2})\s*€/); return m ? Number(m[1].replace(",", ".")) : null; };
 
 export function VistaRecargarNueva({ d }: { d: DatosMas }) {
@@ -176,7 +179,7 @@ export function VistaRecargarNueva({ d }: { d: DatosMas }) {
   return (
     <div className="vx vx-mas">
       <Titulo t="RECARGA Y TIENDA" pill="PLANES OFICIALES · PAGO SEGURO CON STRIPE" />
-      {cred && <div className="vn-saldo"><span>◆ <b>{cred.ilimitado ? "∞" : fmt(cred.saldo)}</b> CRÉDITOS</span><span>PLAN <b>{cred.plan.nombre}</b></span></div>}
+      {cred && <div className="vn-saldo"><span><Ico n="credito" className="vn-saldo-img" /><b>{cred.ilimitado ? "∞" : fmt(cred.saldo)}</b> CRÉDITOS</span><span>PLAN <b>{cred.plan.nombre}</b></span></div>}
       <div className="vx-dir-grid">
         <div className="vx-dir-izq">
           <section className="vx-card vx-mas-heroe vn-heroe vn-paq-caja">
@@ -184,13 +187,14 @@ export function VistaRecargarNueva({ d }: { d: DatosMas }) {
             <div className="vx-cab"><h3>PAQUETES</h3><span className="vx-link-gris">Elige uno</span></div>
             {paquetes.length ? (
               <div className="vn-paquetes">
-                {paquetes.map((p) => (
+                {paquetes.map((p, i) => (
                   <button key={p.id} type="button" className={"vn-paq" + (paq?.id === p.id ? " on" : "")} style={{ ["--c" as string]: p.plan.color }} onClick={() => setSel(p.id)}>
                     {p.tag && <span className="vn-paq-tag">{p.tag}</span>}
                     <small>{p.sub}</small>
                     <strong>{p.plan.nombre}</strong>
                     <b>{p.precio}</b>
                     {p.extra && <em>{p.extra}</em>}
+                    <Ico n={ARTE_PAQ[i % ARTE_PAQ.length]} className="vn-paq-arte" />
                     <span className="vn-paq-desc">{p.plan.beneficios.slice(0, 2).join(" · ")}</span>
                     <span className="vn-paq-sel">{paq?.id === p.id ? "ELEGIDO" : "ELEGIR"}</span>
                   </button>
@@ -215,8 +219,8 @@ export function VistaRecargarNueva({ d }: { d: DatosMas }) {
               <div className="vx-mas-resumen"><small>PAQUETE</small><strong>{paq.plan.nombre}</strong><span>{paq.sub.toLowerCase()}{paq.extra ? " · " + paq.extra : ""}</span></div>
               <div className="vn-total"><span>TOTAL</span><b>{paq.precio}</b></div>
               <span className="vx-nota">{paq.period === "one_time" ? "Pago único, sin renovación." : "Se renueva solo; cancélalo cuando quieras desde Stripe."} Impuestos incluidos.</span>
-              <div className="vx-mas-resumen"><small>MÉTODO DE PAGO</small><strong>Stripe</strong><span>Tarjeta de débito o crédito en la página segura de Stripe.</span></div>
-              <button type="button" className="vx-btn-rojo grande" disabled={d.pagando !== null} onClick={() => d.pagar(paq.plan, paq.period)}>{d.pagando ? "ABRIENDO PAGO…" : "⚡ IR AL PAGO"}<small>Pago cifrado · VANTS no guarda tu tarjeta</small></button>
+              <div className="vx-mas-resumen"><small>MÉTODO DE PAGO</small><div className="vn-metodos"><span className="on"><Ico n="visa" /></span><span className="on"><Ico n="mastercard" /></span></div><span>Tarjeta de débito o crédito en la página segura de Stripe.</span></div>
+              <button type="button" className="vx-btn-rojo grande" disabled={d.pagando !== null} onClick={() => d.pagar(paq.plan, paq.period)}>{d.pagando ? "ABRIENDO PAGO…" : <span className="vn-btn-txt"><Ico n="rayo" className="vi-btn" />IR AL PAGO</span>}<small>Pago cifrado · VANTS no guarda tu tarjeta</small></button>
             </>
           ) : null}
           <div className="vx-cab" style={{ marginTop: 14 }}><h3>CANJEAR CÓDIGO</h3></div>
@@ -234,12 +238,12 @@ export function VistaRecargarNueva({ d }: { d: DatosMas }) {
 
 /* ───────────── Soporte (Player Support) ───────────── */
 const CATEGORIAS: [string, string, string][] = [
-  ["Cuenta y acceso", "👤", "Inicio de sesión, perfil y recuperación"],
-  ["Cuentas vinculadas", "🔗", "Riot, FACEIT, Discord, Twitch y Kick"],
-  ["Torneos y equipos", "🏆", "Inscripciones, resultados y plantillas"],
-  ["Planes y pagos", "💳", "Cobros, planes, créditos y reembolsos"],
-  ["Reportar jugador", "🚩", "Trampas, conducta o suplantación"],
-  ["Otro", "💬", "Fallos del launcher, ideas o cualquier otra cosa"],
+  ["Cuenta y acceso", "escudo-llave", "Inicio de sesión, perfil y recuperación"],
+  ["Cuentas vinculadas", "mando", "Riot, FACEIT, Discord, Twitch y Kick"],
+  ["Torneos y equipos", "clasificacion", "Inscripciones, resultados y plantillas"],
+  ["Planes y pagos", "billetes", "Cobros, planes, créditos y reembolsos"],
+  ["Reportar jugador", "aviso", "Trampas, conducta o suplantación"],
+  ["Otro", "video-chat", "Fallos del launcher, ideas o cualquier otra cosa"],
 ];
 const FAQ_S: [string, string][] = [
   ["El launcher no abre un juego", "Comprueba en Biblioteca que el juego está detectado y pulsa Actualizar juegos."],
@@ -288,7 +292,7 @@ export function VistaSoporteNueva({ d }: { d: DatosMas }) {
             <div className="vx-mas-cats">
               {CATEGORIAS.map(([c, i, s]) => (
                 <button key={c} type="button" className={categoria === c ? "vn-cat-on" : undefined} onClick={() => { setCategoria(c); formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
-                  <span className="vn-cat-ico" aria-hidden="true">{i}</span><span><strong>{c.toUpperCase()}</strong><small>{s}</small></span>
+                  <Ico n={i} className="vn-cat-img" /><span><strong>{c.toUpperCase()}</strong><small>{s}</small></span>
                 </button>
               ))}
             </div>
@@ -314,7 +318,7 @@ export function VistaSoporteNueva({ d }: { d: DatosMas }) {
             ))}
           </ul>
           <div className="vx-mas-chat">
-            <div><strong>AYUDA INMEDIATA</strong><em>● 24/7</em></div>
+            <div><Ico n="chat-vivo" className="vn-chat-img" /><strong>AYUDA INMEDIATA</strong><em>● 24/7</em></div>
             <small>La IA de VANTS responde al momento sobre el launcher, tus juegos y VANTS.</small>
             <button type="button" onClick={d.abrirIA}>ABRIR AYUDA IA</button>
             <button type="button" onClick={() => openInApp("https://discord.gg/7HdrQffZUj")}>DISCORD DE VANTS</button>

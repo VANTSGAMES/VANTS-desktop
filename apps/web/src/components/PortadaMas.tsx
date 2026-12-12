@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Ico } from "./Ico";
 import { cambiarCreditosPorPase, canjearCodigo, leerRecompensas, misCanjes, misCreditos, misPagos, openInApp, type RecompensasVants, type CanjeCodigo, type MovCreditos, type PagoVants, type EquipoFaceitItem, type InsigniaCatalogItem, type JugadorItem, type PartidaValo, type ProgresoValorant, type TorneoDesktopItem } from "../lib/vantsApi";
 import { cargarCatalogo, clave, type Catalogo } from "../lib/valorantCatalogo";
 
@@ -90,7 +91,7 @@ function Partidas({ partidas, cat, rango, max = 6 }: { partidas: PartidaValo[]; 
           <li key={i} className={p.victoria ? "gana" : "pierde"}>
             <span className="vx-mp-res"><strong>{p.victoria ? "VICTORIA" : "DERROTA"}</strong><small>{p.marcador || "—"}</small><em>{(p.mapa || "").toUpperCase()}</em></span>
             <Img src={ag?.icono} alt={p.agente || "?"} className="vx-ico-agente lg" />
-            <span className="vx-mp-kda"><small>K / D / A</small><strong>{p.kills} / {p.muertes} / {p.asistencias}</strong></span>
+            <span className="vx-chips3" title="Bajas / muertes / asistencias"><b><Ico n="k-mira" />{p.kills}</b><b><Ico n="k-calavera" />{p.muertes}</b><b><Ico n="asistencia" />{p.asistencias}</b></span>
             <span className="vx-mp-kda"><small>ACS</small><strong>{p.acs ?? "—"}</strong></span>
             {rango ? <img src={rango} alt="" className="vx-rango-mini" /> : <span />}
           </li>
@@ -103,7 +104,7 @@ function Partidas({ partidas, cat, rango, max = 6 }: { partidas: PartidaValo[]; 
 function BotonJugar({ jugar, t, s }: { jugar: (() => void) | null; t: string; s: string }) {
   return (
     <button type="button" className="vx-jugar vx-mas-jugar" onClick={jugar ?? undefined} disabled={!jugar} title={jugar ? undefined : "Abre VALORANT desde VANTS PC"}>
-      <strong>✕ {t}</strong><small>{jugar ? s : "Disponible en VANTS PC con VALORANT instalado"}</small>
+      <strong><Ico n="espadas" className="vi-btn" />{t}</strong><small>{jugar ? s : "Disponible en VANTS PC con VALORANT instalado"}</small>
     </button>
   );
 }
@@ -151,15 +152,15 @@ export function VistaModo({ modo, d }: { modo: Modo; d: DatosMas }) {
     );
     lobby = (
       <div className="vx-mas-opciones">
-        <div className="vx-modo activo"><span className="vx-modo-ico" /><div><strong>DEATHMATCH</strong><small>Todos contra todos</small></div><i /></div>
-        <div className="vx-modo"><span className="vx-modo-ico" /><div><strong>CALENTAMIENTO</strong><small>Ideal antes de una competitiva</small></div></div>
-        <div className="vx-modo"><span className="vx-modo-ico" /><div><strong>MAPAS</strong><small>Rotación de VALORANT</small></div></div>
-        <div className="vx-modo"><span className="vx-modo-ico" /><div><strong>PARTIDA PERSONALIZADA</strong><small>Se crea dentro de VALORANT</small></div></div>
+        <div className="vx-modo activo"><Ico n="m-deathmatch" className="vx-modo-img" /><div><strong>DEATHMATCH</strong><small>Todos contra todos</small></div><i /></div>
+        <div className="vx-modo"><Ico n="m-calentamiento" className="vx-modo-img" /><div><strong>CALENTAMIENTO</strong><small>Ideal antes de una competitiva</small></div></div>
+        <div className="vx-modo"><Ico n="mapas" className="vx-modo-img" /><div><strong>MAPAS</strong><small>Rotación de VALORANT</small></div></div>
+        <div className="vx-modo"><Ico n="m-personalizada" className="vx-modo-img" /><div><strong>PARTIDA PERSONALIZADA</strong><small>Se crea dentro de VALORANT</small></div></div>
         <BotonJugar jugar={d.jugar} t="JUGAR DEATHMATCH" s="Abre VALORANT para buscar partida" />
       </div>
     );
   } else if (modo === "spikerush") {
-    const orbes = [["PISTOLA DORADA", "Mata de un disparo", "oro"], ["PARANOIA", "Ciega a los enemigos", "lila"], ["ESTIMULANTE", "Más velocidad de combate", "rojo"], ["ULTIMATE COMPLETA", "Carga tu definitiva", "teal"]];
+    const orbes = [["DAÑO AMPLIFICADO", "Daño doble", "dano"], ["PISTOLA DORADA", "Pistola de un disparo", "pistola"], ["PARANOIA", "Ensordece a los enemigos", "paranoia"]];
     resumen = (
       <>
         <div className="vx-mas-kpis"><Kpi k="Para ganar" v="4 RONDAS" /><Kpi k="Ataque" v="TODOS CON SPIKE" /><Kpi k="Armas" v="IGUALES POR RONDA" /></div>
@@ -168,8 +169,8 @@ export function VistaModo({ modo, d }: { modo: Modo; d: DatosMas }) {
     );
     lobby = (
       <div className="vx-mas-dos">
-        <div className="vx-mas-sub"><div className="vx-cab"><h3>ORBES</h3><span className="vx-link-gris">Ejemplos</span></div>
-          <div className="vx-mas-orbes">{orbes.map(([n, s, c]) => <div key={n} className={"vx-mas-orbe " + c}><i /><strong>{n}</strong><small>{s}</small></div>)}</div>
+        <div className="vx-mas-sub"><div className="vx-cab"><h3>ORBES DE PODER</h3><span className="vx-link-gris">Vista previa</span></div>
+          <div className="vx-mas-orbes tres">{orbes.map(([n, s, c]) => <div key={n} className={"vx-mas-orbe " + c}><Ico n={"orbe-" + c} className="vx-orbe-img" /><strong>{n}</strong><small>{s}</small></div>)}</div>
         </div>
         <div className="vx-mas-sub"><div className="vx-cab"><h3>TU GRUPO</h3></div><Grupo foto={d.foto} miNick={d.miNick} /><BotonJugar jugar={d.jugar} t="JUGAR SPIKE RUSH" s="Abre VALORANT para buscar partida" /></div>
       </div>
@@ -190,7 +191,7 @@ export function VistaModo({ modo, d }: { modo: Modo; d: DatosMas }) {
     lobby = (
       <div className="vx-mas-dos">
         <div className="vx-mas-sub"><div className="vx-cab"><h3>TU GRUPO (5V5)</h3></div><Grupo foto={d.foto} miNick={d.miNick} /></div>
-        <div className="vx-mas-sub"><div className="vx-modo activo"><span className="vx-modo-ico" /><div><strong>ESCALADA</strong><small>Progresión de armas por equipos</small></div><i /></div><BotonJugar jugar={d.jugar} t="JUGAR ESCALADA" s="Abre VALORANT para buscar partida" /></div>
+        <div className="vx-mas-sub"><div className="vx-modo activo"><Ico n="m-escalada" className="vx-modo-img" /><div><strong>ESCALADA</strong><small>Progresión de armas por equipos</small></div><i /></div><BotonJugar jugar={d.jugar} t="JUGAR ESCALADA" s="Abre VALORANT para buscar partida" /></div>
       </div>
     );
   } else {
@@ -336,11 +337,11 @@ export function VistaEquipo({ d }: { d: DatosMas }) {
           <section className="vx-card">
             <div className="vx-cab"><h3>ESTADÍSTICAS Y GESTIÓN</h3></div>
             <div className="vx-mas-opciones">
-              <div className="vx-modo"><span className="vx-modo-ico" /><div><strong>ELO MEDIO</strong><small>{elos.length ? fmt(elos.reduce((a, b) => a + b, 0) / elos.length) : "—"}</small></div></div>
-              <button type="button" className="vx-modo boton" onClick={() => d.ir("lfg")}><span className="vx-modo-ico" /><div><strong>BUSCAR SCRIMS</strong><small>Scrims y LFG</small></div></button>
-              <button type="button" className="vx-modo boton" onClick={() => d.irVista("torneos")}><span className="vx-modo-ico" /><div><strong>TORNEOS</strong><small>Torneos abiertos</small></div></button>
-              <div className="vx-modo"><span className="vx-modo-ico" /><div><strong>JUGADORES</strong><small>{js.length} · nivel medio {nivs.length ? fmt(nivs.reduce((a, b) => a + b, 0) / nivs.length, 1) : "—"}</small></div></div>
-              <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => openInApp(eq?.url || "https://vants.cc/perfil")}><strong>✕ GESTIONAR EQUIPO</strong><small>Plantilla, ajustes y fichajes</small></button>
+              <div className="vx-modo"><Ico n="k-velocidad" className="vx-modo-img" /><div><strong>ELO MEDIO</strong><small>{elos.length ? fmt(elos.reduce((a, b) => a + b, 0) / elos.length) : "—"}</small></div></div>
+              <button type="button" className="vx-modo boton" onClick={() => d.ir("lfg")}><Ico n="buscar-jugadores" className="vx-modo-img" /><div><strong>BUSCAR SCRIMS</strong><small>Scrims y LFG</small></div></button>
+              <button type="button" className="vx-modo boton" onClick={() => d.irVista("torneos")}><Ico n="torneos" className="vx-modo-img" /><div><strong>TORNEOS</strong><small>Torneos abiertos</small></div></button>
+              <div className="vx-modo"><Ico n="equipo" className="vx-modo-img" /><div><strong>JUGADORES</strong><small>{js.length} · nivel medio {nivs.length ? fmt(nivs.reduce((a, b) => a + b, 0) / nivs.length, 1) : "—"}</small></div></div>
+              <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => openInApp(eq?.url || "https://vants.cc/perfil")}><strong><Ico n="espadas" className="vi-btn" />GESTIONAR EQUIPO</strong><small>Plantilla, ajustes y fichajes</small></button>
             </div>
           </section>
         </div>
@@ -662,7 +663,7 @@ export function VistaInventario({ d }: { d: DatosMas }) {
                 <div key={b.code} className="vx-modo"><span className="vx-modo-ico" style={{ borderColor: b.color || undefined }} /><div><strong>{b.nombre.toUpperCase()}</strong><small style={{ color: b.color || undefined }}>{(b.rareza || "").toUpperCase()}</small></div></div>
               ))}
               {!equipadas.length && <p className="vx-vacio">Aún no tienes insignias. Juega y participa para conseguirlas.</p>}
-              <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => d.irVista("clasificacion")}><strong>✕ VER TODAS LAS INSIGNIAS</strong><small>{mias.length} conseguidas de {d.insigniasCat.length}</small></button>
+              <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => d.irVista("clasificacion")}><strong><Ico n="espadas" className="vi-btn" />VER TODAS LAS INSIGNIAS</strong><small>{mias.length} conseguidas de {d.insigniasCat.length}</small></button>
             </div>
           </section>
         </div>
@@ -788,6 +789,7 @@ function TarjetaTorneo({ t, i }: { t: TorneoDesktopItem; i: number }) {
   );
 }
 
+const ESCALERA: [string, string, RegExp][] = [["div-plata", "PLATA", /plata|silver/i], ["div-oro", "ORO", /oro|gold/i], ["div-platino", "PLATINO", /platin/i], ["div-diamante", "DIAMANTE", /diamant|diamond/i]];
 function Agenda({ lista, vacio }: { lista: TorneoDesktopItem[]; vacio: string }) {
   if (!lista.length) return <p className="vx-vacio">{vacio}</p>;
   return (
@@ -798,6 +800,7 @@ function Agenda({ lista, vacio }: { lista: TorneoDesktopItem[]; vacio: string })
         return (
           <li key={t.slug} className={t.estado}>
             <button type="button" onClick={() => abrirT(t)}>
+              <Ico n={t.estado === "ongoing" ? "live" : t.estado === "finished" ? "copa-plata" : "campana-blanca"} className="vx-agenda-ico" />
               <em>{etiqueta}</em>
               <strong>{t.nombre}</strong>
               <small>{(t.game?.nombre || t.game?.slug || "VANTS")} · {t.formato || "5v5"} · {premio(t.prize)}</small>
@@ -858,14 +861,15 @@ export function VistaLigas({ d }: { d: DatosMas }) {
                 {d.v?.icono ? <img src={d.v.icono} alt="" /> : <span className="vx-rango-sin" />}
                 <div><small>TU RANGO</small><strong>{d.v?.tier || "Sin rango"}</strong>{rr != null && <><span className="vx-to-barra"><i style={{ width: `${Math.min(100, rr)}%` }} /></span><small>{rr} / 100 RR</small></>}</div>
               </div>
+              <div className="vx-escalera">{ESCALERA.map(([n, t, re], k) => <Fragment key={n}>{k > 0 && <span className="vx-esc-flecha">›</span>}<div className={re.test(d.v?.tier || "") ? "on" : ""}><Ico n={n} /><small>{t}</small></div></Fragment>)}</div>
               <small className="vx-nota">Rango máximo: <b>{d.v?.pico || "—"}</b></small>
             </section>
             <section className="vx-card">
-              <div className="vx-cab"><h3>APÚNTATE</h3></div>
+              <div className="vx-cab"><h3>APÚNTATE</h3><span className="vx-cola-ico"><Ico n="copa-plata" /><Ico n="espadas-rojas2" /></span></div>
               {sig ? (
                 <>
                   <div className="vx-mas-resumen"><small>PRÓXIMO TORNEO</small><strong>{sig.nombre.toUpperCase()}</strong><span>{sig.formato || "5v5"} · {ESTADO[sig.estado] || sig.estado}</span></div>
-                  <button type="button" className="vx-btn-rojo grande" onClick={() => abrirT(sig)}>✕ {sig.estado === "ongoing" ? "VER TORNEO" : "INSCRIBIRSE"}<small>{sig.inscritos ?? 0}/{sig.max_equipos ?? 16} equipos</small></button>
+                  <button type="button" className="vx-btn-rojo grande" onClick={() => abrirT(sig)}><span className="vn-btn-txt"><Ico n="espadas" className="vi-btn" />{sig.estado === "ongoing" ? "VER TORNEO" : "INSCRIBIRSE"}</span><small>{sig.inscritos ?? 0}/{sig.max_equipos ?? 16} equipos</small></button>
                 </>
               ) : <p className="vx-vacio">No hay torneos abiertos.</p>}
             </section>
@@ -938,8 +942,8 @@ export function VistaAgenda({ d }: { d: DatosMas }) {
           <section className="vx-card">
             <div className="vx-cab"><h3>TORNEOS</h3></div>
             <div className="vx-mas-opciones">
-              {o.slice(0, 3).map((t) => <button key={t.slug} type="button" className="vx-modo boton" onClick={() => abrirT(t)}><span className="vx-modo-ico" /><div><strong>{t.nombre.toUpperCase()}</strong><small>{t.max_equipos ?? 16} equipos · {ESTADO[t.estado] || t.estado}</small></div>{t.estado === "ongoing" && <i />}</button>)}
-              {sig && <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => abrirT(sig)}><strong>✕ VER TORNEO</strong><small>Brackets y resultados en vants.cc</small></button>}
+              {o.slice(0, 3).map((t) => <button key={t.slug} type="button" className="vx-modo boton" onClick={() => abrirT(t)}><Ico n="copa-plata" className="vx-modo-img" /><div><strong>{t.nombre.toUpperCase()}</strong><small>{t.max_equipos ?? 16} equipos · {ESTADO[t.estado] || t.estado}</small></div>{t.estado === "ongoing" && <i />}</button>)}
+              {sig && <button type="button" className="vx-jugar vx-mas-jugar" onClick={() => abrirT(sig)}><strong><Ico n="espadas" className="vi-btn" />VER TORNEO</strong><small>Brackets y resultados en vants.cc</small></button>}
             </div>
           </section>
         </div>

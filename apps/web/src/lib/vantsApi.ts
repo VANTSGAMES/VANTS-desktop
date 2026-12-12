@@ -774,3 +774,24 @@ export async function fetchBracket(slug: string): Promise<LlaveBracket[]> {
     return [];
   }
 }
+
+/** Ticket de soporte del jugador (GET /soporte/mios). */
+export interface TicketSoporteVants { id: string; categoria: string; asunto: string; mensaje: string; estado: string; estado_txt: string; creado: string }
+export async function misTicketsSoporte(token: string): Promise<TicketSoporteVants[] | null> {
+  const j = await getAuth<{ consultas?: TicketSoporteVants[] }>(token, "/soporte/mios");
+  return j ? (Array.isArray(j.consultas) ? j.consultas : []) : null;
+}
+/** Envía un ticket al equipo de soporte (llega al canal de staff). Máximo 5 al día. */
+export async function enviarTicketSoporte(token: string, t: { categoria: string; asunto: string; mensaje: string }): Promise<{ ok: boolean; id?: string; error?: string }> {
+  try {
+    const res = await fetch(VANTS_INT_ORIGIN + "/soporte", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(t),
+    });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
+    return res.ok && j.ok !== false ? { ok: true, id: j.id } : { ok: false, error: j.error || "http_" + res.status };
+  } catch {
+    return { ok: false, error: "red_no_disponible" };
+  }
+}

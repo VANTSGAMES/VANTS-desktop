@@ -5,8 +5,9 @@ import { VistaClips, VistaDirectos, VistaTienda, VistaTorneos, type ClipPortada 
 import type { DirectoItem, EquipoFaceitItem, TorneoDesktopItem } from "../lib/vantsApi";
 import { AccesosPie, type MenuAppProps } from "./MenuApp";
 import { Campana } from "./Campana";
+import { VistaRecargarNueva, VistaSoporteNueva, VistaTransaccionesNueva } from "./PortadaCompras";
 import { VistaEquipoNueva, VistaEventosNueva, VistaInventarioNueva } from "./PortadaNuevas";
-import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaHistorial, VistaLigas, VistaModo, VistaPartidos, VistaRecargar, VistaSoporte, VistaTransacciones, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
+import { VistaAgenda, VistaCanjear, VistaCopas, VistaEquipo, VistaHistorial, VistaLigas, VistaModo, VistaPartidos, type DatosMas, type Modo, type PlanPortada } from "./PortadaMas";
 
 /**
  * Portada del launcher: tracker de VALORANT a pantalla completa.
@@ -24,7 +25,7 @@ const PADRE: Partial<Record<VistaP, VistaP>> = {
   partidos: "torneos", ligas: "torneos", copas: "torneos", agenda: "torneos", eventos: "torneos",
 };
 const MODOS_TAB: [VistaP, string][] = [["combate", "COMPETITIVO"], ["unrated", "SIN CLASIFICACIÓN"], ["deathmatch", "DEATHMATCH"], ["spikerush", "SPIKE RUSH"], ["escalada", "ESCALADA"]];
-const TIENDA_TAB: [VistaP, string][] = [["tienda", "COLECCIONES"], ["recargar", "RECARGAR"], ["canjear", "CANJEAR CÓDIGOS"], ["transacciones", "TRANSACCIONES"], ["inventario", "INVENTARIO"], ["soporte", "SOPORTE"]];
+const TIENDA_TAB: [VistaP, string][] = [["tienda", "COLECCIONES"], ["recargar", "RECARGAR"], ["canjear", "CANJEAR CÓDIGOS"], ["transacciones", "HISTORIAL DE COMPRAS"], ["inventario", "INVENTARIO"], ["soporte", "SOPORTE"]];
 const TORNEOS_TAB: [VistaP, string][] = [["torneos", "TORNEOS"], ["partidos", "PARTIDOS"], ["ligas", "LIGAS"], ["copas", "COPAS"], ["agenda", "AGENDA"], ["eventos", "MIS EVENTOS"]];
 
 const ICONOS: Partial<Record<VistaP, ReactNode>> = {
@@ -85,11 +86,11 @@ function renderMas(x: Sub | "historial" | "equipo", d: DatosMas): ReactNode {
     case "unrated": case "deathmatch": case "spikerush": case "escalada": return <VistaModo key={x} modo={x} d={d} />;
     case "historial": return <VistaHistorial d={d} />;
     case "equipo": return <VistaEquipoNueva d={d} respaldo={<VistaEquipo d={d} />} />;
-    case "recargar": return <VistaRecargar d={d} />;
+    case "recargar": return <VistaRecargarNueva d={d} />;
     case "canjear": return <VistaCanjear d={d} />;
-    case "transacciones": return <VistaTransacciones d={d} />;
+    case "transacciones": return <VistaTransaccionesNueva d={d} />;
     case "inventario": return <VistaInventarioNueva d={d} />;
-    case "soporte": return <VistaSoporte d={d} />;
+    case "soporte": return <VistaSoporteNueva d={d} />;
     case "partidos": return <VistaPartidos d={d} />;
     case "ligas": return <VistaLigas d={d} />;
     case "copas": return <VistaCopas d={d} />;

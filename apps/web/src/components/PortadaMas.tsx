@@ -411,7 +411,7 @@ export function VistaRecargar({ d }: { d: DatosMas }) {
 }
 
 /* ───────────── 18 · Canjear códigos ───────────── */
-const ERRORES_CANJE: Record<string, string> = {
+export const ERRORES_CANJE: Record<string, string> = {
   codigo_invalido: "Ese código no tiene un formato válido.",
   codigo_no_existe: "Ese código no existe o ya no está activo.",
   codigo_caducado: "Ese código ha caducado.",
@@ -510,13 +510,13 @@ const fechaCorta = (f: string) => {
   const t = Date.parse(f.includes("T") ? f : f.replace(" ", "T") + "Z");
   return isNaN(t) ? f : new Date(t).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" });
 };
-const ESTADO_PAGO: Record<string, string> = { paid: "Pagado", complete: "Pagado", succeeded: "Pagado", pending: "Pendiente", open: "Pendiente", failed: "Fallido", refunded: "Reembolsado", canceled: "Cancelado" };
+export const ESTADO_PAGO: Record<string, string> = { paid: "Pagado", complete: "Pagado", succeeded: "Pagado", pending: "Pendiente", open: "Pendiente", failed: "Fallido", refunded: "Reembolsado", canceled: "Cancelado" };
 const MOTIVO_CREDITOS: Record<string, string> = { bono_diario: "Bono diario", codigo: "Código canjeado", transcribir: "Transcripción", optimizar_vidiq: "Optimización con vidIQ", subir_youtube: "Subida a YouTube" };
 const PREMIO_TXT: Record<string, string> = { inscripcion: "Inscripción en torneo", partido: "Partido de torneo ganado", finalista: "Finalista de torneo", campeon: "Campeón de torneo", clip: "Clip publicado" };
-const textoMotivo = (m: string) =>
+export const textoMotivo = (m: string) =>
   MOTIVO_CREDITOS[m] ||
   (m.startsWith("premio_") ? "Premio · " + (PREMIO_TXT[m.slice(7)] || m.slice(7)) : m === "pase_creditos" ? "Cambio por días de PASE S4" : m.startsWith("bono_diario") ? "Bono diario" + m.slice(11) : m.startsWith("reembolso_") ? "Reembolso" : m);
-const ERRORES_PASE: Record<string, string> = {
+export const ERRORES_PASE: Record<string, string> = {
   creditos_insuficientes: "No tienes créditos suficientes.",
   plan_superior: "Ya tienes un plan superior al PASE.",
   pase_comprado: "Ya tienes el PASE S4 comprado.",

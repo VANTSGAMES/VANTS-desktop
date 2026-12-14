@@ -326,7 +326,7 @@ jobs:
           Write-Host "OK: $appx ($([math]::Round((Get-Item $appx).Length / 1MB)) MB)"
 
       - name: Guardar paquete Microsoft Store como artefacto
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: VANTS-Store-${{ steps.ver.outputs.version }}
           path: apps/desktop/release/VANTS-Store-*.appx

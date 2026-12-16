@@ -90,6 +90,6 @@ test('PR-4 Microsoft Store MSIX config usa el Windows Publisher ID oficial de Pa
 
   assert.equal(pkg.scripts?.['dist:msix'], 'node build-win.cjs --msix');
   assert.equal(pkg.build?.appx?.publisher, 'CN=BACD9915-1134-468C-9829-00EFF89DF3B0');
-  assert.equal(pkg.build?.appx?.publisherDisplayName, 'shopsd');
+  assert.equal(pkg.build?.appx?.publisherDisplayName, 'VANTS');
   assert.equal(pkg.build?.appx?.displayName, 'VANTS');
 });

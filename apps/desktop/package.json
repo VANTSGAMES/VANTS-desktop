@@ -90,7 +90,7 @@
       "applicationId": "VANTS",
       "displayName": "VANTS",
       "publisher": "CN=BACD9915-1134-468C-9829-00EFF89DF3B0",
-      "publisherDisplayName": "vantsgg",
+      "publisherDisplayName": "Vantsgg",
       "backgroundColor": "#08080A",
       "artifactName": "VANTS-Store-${version}.appx"
     },
